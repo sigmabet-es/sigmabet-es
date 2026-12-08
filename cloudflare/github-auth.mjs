@@ -90,7 +90,7 @@ export async function githubAuth(request, env, path) {
   let stage = 'intercambio-github';
   try {
     const exchange = await fetch('https://github.com/login/oauth/access_token', {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(8000),
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -102,6 +102,7 @@ export async function githubAuth(request, env, path) {
       }).toString(),
     });
     stage = `respuesta-github-${exchange.status}`;
+    if (exchange.status >= 300 && exchange.status < 400) return failure(stage);
     const { access_token: token, error } = await exchange.json();
     if (!exchange.ok || typeof token !== 'string') {
       if (error === 'incorrect_client_credentials') return failure('credenciales-de-aplicación');
@@ -111,11 +112,11 @@ export async function githubAuth(request, env, path) {
     }
     stage = 'perfil-github';
     const identity = await fetch('https://api.github.com/user', {
-      redirect: 'error', signal: AbortSignal.timeout(8000),
+      redirect: 'manual', signal: AbortSignal.timeout(8000),
       headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'SigmaBet' },
     });
-    const { login } = await identity.json();
     if (!identity.ok) return failure('perfil-github');
+    const { login } = await identity.json();
     if (login?.toLowerCase() !== env.GITHUB_ADMIN_LOGIN.toLowerCase()) return failure('cuenta-no-autorizada');
 
     stage = 'sesión-local';
