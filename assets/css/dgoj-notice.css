@@ -1,0 +1,30 @@
+.dgoj-notice {
+  box-sizing: border-box;
+  width: min(100% - 24px, 42rem);
+  margin: 14px auto;
+  border: 2px solid #fff;
+}
+.dgoj-notice a {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  min-height: 15svh;
+  padding: 10px;
+  border: 18px solid #000;
+  background: #fff;
+  color: #000;
+  font: 700 clamp(20px, 4vw, 36px)/1.07 Helvetica, Arial, sans-serif;
+  text-align: center;
+  text-decoration: none;
+}
+.dgoj-notice a:focus-visible {
+  outline: 3px solid #4f76ff;
+  outline-offset: 3px;
+}
+.dgoj-notice span {
+  display: block;
+  font-size: .6em;
+  line-height: 1.2;
+}
+.dgoj-notice strong + span { margin-top: 4px; }
+.dgoj-notice span:last-child { text-decoration: underline; }
