@@ -1,5 +1,5 @@
 import registry from '../api/registro.js';
-import { hasAdminAccess } from './access.mjs';
+import { githubAuth, hasGitHubSession } from './github-auth.mjs';
 
 const privateHeaders = {
   'Cache-Control': 'private, no-store, max-age=0',
@@ -30,8 +30,15 @@ export default {
       if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
       return registry.getResponse(env.SIGMABET_REGISTRY_CSV_URL);
     }
+    if (normalized.startsWith('/admin/auth/')) return githubAuth(request, env, normalized);
     if (normalized === '/admin' || normalized.startsWith('/admin/')) {
-      if (!await hasAdminAccess(request, env)) {
+      const signedIn = await hasGitHubSession(request, env);
+      if (!signedIn && (normalized === '/admin' || normalized === '/admin/' || normalized === '/admin/index.html')) {
+        return new Response('<!doctype html><meta charset="utf-8"><title>SigmaBet · Administración</title><link rel="stylesheet" href="/assets/css/private-access.css"><main class="private-shell"><h1>Administración de SigmaBet</h1><a class="primary" href="/admin/auth/login">Entrar con GitHub</a></main>', {
+          headers: { ...privateHeaders, 'Content-Type': 'text/html; charset=utf-8' },
+        });
+      }
+      if (!signedIn) {
         return new Response('Acceso reservado a administradores.', { status: 403, headers: privateHeaders });
       }
       const response = await env.ASSETS.fetch(request);

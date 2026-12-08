@@ -2,47 +2,53 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../../cloudflare/worker.mjs';
 
-test('Cloudflare serves the registry and requires an Access token for private assets', async (t) => {
-  const issuer = 'https://test.cloudflareaccess.com';
-  const audience = 'application-audience';
-  const algorithm = 'RSASSA-PKCS1-v1_5';
-  const keyPair = await crypto.subtle.generateKey({
-    name: algorithm, hash: 'SHA-256', modulusLength: 2048,
-    publicExponent: new Uint8Array([1, 0, 1]),
-  }, true, ['sign', 'verify']);
-  const jwk = { ...await crypto.subtle.exportKey('jwk', keyPair.publicKey), kid: 'test-key' };
-
-  t.mock.method(globalThis, 'fetch', async (target) => String(target).startsWith(issuer)
-    ? Response.json({ keys: [jwk] })
-    : new Response('Fecha,Competición,Apuesta\n'));
+test('Cloudflare protects private files and signs in only the configured GitHub admin', async (t) => {
+  const origin = 'https://sigmabet.sigmabet-com.workers.dev';
   const env = {
-    ACCESS_ISSUER: issuer,
-    ACCESS_AUDIENCE: audience,
+    GITHUB_CLIENT_ID: 'test-client',
+    GITHUB_CLIENT_SECRET: 'test-secret',
+    GITHUB_ADMIN_LOGIN: 'sigmabet-es',
     ASSETS: { fetch: async () => new Response('asset') },
   };
-  const request = (path, init) => worker.fetch(new Request('https://sigmabet.es' + path, init), env);
-  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  async function signedRequest(tokenAudience, expiration) {
-    const header = encode({ alg: 'RS256', kid: 'test-key' });
-    const claims = encode({ iss: issuer, aud: [tokenAudience], exp: expiration });
-    const input = `${header}.${claims}`;
-    const signature = await crypto.subtle.sign(algorithm, keyPair.privateKey, Buffer.from(input));
-    return { headers: { 'Cf-Access-Jwt-Assertion': `${input}.${Buffer.from(signature).toString('base64url')}` } };
+  let login = 'unlisted-user';
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    switch (String(input)) {
+      case 'https://github.com/login/oauth/access_token': return Response.json({ access_token: 'test-oauth-token' });
+      case 'https://api.github.com/user': return Response.json({ login });
+      default: return new Response('Fecha,Competición,Apuesta\n');
+    }
+  });
+  const hit = (path, init) => worker.fetch(new Request(origin + path, init), env);
+  assert.equal((await hit('/')).status, 200);
+  assert.deepEqual((await (await hit('/api/registro')).json()).rows, []);
+  assert.equal((await hit('/api/registro', { method: 'POST' })).status, 405);
+  assert.match(await (await hit('/admin/')).text(), /Entrar con GitHub/);
+  const privatePath = '/admin/data/history.json';
+  for (const path of [privatePath, '/%61dmin/data/history.json', '/admin/decap/']) {
+    assert.equal((await hit(path)).status, 403, path);
   }
 
-  assert.equal((await request('/')).status, 200);
-  assert.deepEqual((await (await request('/api/registro')).json()).rows, []);
-  assert.equal((await request('/api/registro', { method: 'POST' })).status, 405);
-  const legacy = await request('/material-grafico.html');
-  assert.equal(legacy.headers.get('location'), 'https://sigmabet.es/admin/material-grafico.html');
-  for (const route of ['/admin', '/admin/', '/admin/data/history.json', '/%61dmin/data/history.json']) {
-    assert.equal((await request(route)).status, 403, route);
-  }
-
-  const future = Date.now() / 1000 + 60;
-  const valid = await request('/admin/data/history.json', await signedRequest(audience, future));
-  assert.equal(valid.status, 200);
-  assert.match(valid.headers.get('cache-control'), /no-store/);
-  assert.equal((await request('/admin/data/history.json', await signedRequest('other-audience', future))).status, 403);
-  assert.equal((await request('/admin/data/history.json', await signedRequest(audience, future - 120))).status, 403);
+  const start = await hit('/admin/auth/login');
+  const oauthCookie = start.headers.getSetCookie()[0].split(';')[0];
+  const params = new URL(start.headers.get('Location')).searchParams;
+  const state = params.get('state');
+  assert.equal(params.get('code_challenge_method'), 'S256');
+  const callback = (selectedState) => hit('/admin/auth/callback?code=fake&state=' + selectedState, {
+    headers: { Cookie: oauthCookie },
+  });
+  assert.equal((await callback('invalid')).status, 403);
+  assert.equal((await callback(state)).status, 403);
+  login = env.GITHUB_ADMIN_LOGIN;
+  const completed = await callback(state);
+  assert.equal(completed.status, 303);
+  const session = completed.headers.getSetCookie().find((value) => value.startsWith('sigma_github=')).split(';')[0];
+  const allowed = await hit(privatePath, { headers: { Cookie: session } });
+  assert.equal(allowed.status, 200);
+  assert.match(allowed.headers.get('cache-control'), /no-store/);
+  assert.equal((await hit(privatePath, { headers: { Cookie: session.replace(/\d/, '9') } })).status, 403);
+  const decap = await hit('/admin/auth/decap', { headers: { Cookie: session } });
+  assert.equal(new URL(decap.headers.get('Location')).searchParams.get('scope'), 'public_repo');
+  assert.equal((await hit('/admin/auth/logout', { method: 'POST', headers: { Origin: 'https://other.example' } })).status, 403);
+  const logout = await hit('/admin/auth/logout', { method: 'POST', headers: { Origin: origin } });
+  assert.match(logout.headers.get('Set-Cookie'), /Max-Age=0/);
 });

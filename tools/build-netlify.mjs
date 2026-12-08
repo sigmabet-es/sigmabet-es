@@ -38,17 +38,18 @@ try {
       .replace(/<script src="\/assets\/js\/private-access\.js[^"]*" defer><\/script>/, '')
       .replace(/<button class="primary" data-login>.*?<\/p>/, '')
       .replace('data-tools hidden', '')
+      .replace('<section class="private-tools" >', '<section class="private-tools"><a href="/admin/decap/"><span>CONTENIDO</span><h2>Decap CMS</h2><p>Edita la documentación del proyecto.</p><b>Abrir editor ↗</b></a>')
       .replace('<button class="secondary" data-logout hidden>Cerrar sesión</button>',
-        '<a class="secondary" href="/cdn-cgi/access/logout">Cerrar sesión</a>'));
+        '<form method="post" action="/admin/auth/logout"><button class="secondary">Cerrar sesión</button></form>'));
 
     const privacy = join(staging, 'privacidad.html');
     const privacyHtml = await readFile(privacy, 'utf8');
     await writeFile(privacy, privacyHtml
-      .replaceAll('Netlify Identity', 'Cloudflare Access')
+      .replaceAll('Netlify Identity', 'GitHub OAuth')
       .replaceAll('Netlify', 'Cloudflare')
       .replace('https://www.netlify.com/privacy/', 'https://www.cloudflare.com/privacypolicy/')
       .replace(/<li><strong>Sesión de administración:<\/strong>.*?<\/li>/,
-        '<li><strong>Sesión de administración:</strong> Cloudflare Access utiliza una cookie técnica para mantener la sesión durante el plazo configurado para la aplicación privada. Puedes finalizar la sesión desde el área de administración.</li>'));
+        '<li><strong>Sesión de administración:</strong> El área privada utiliza una cookie técnica para mantener la sesión de GitHub durante un máximo de una hora. Puedes finalizar la sesión desde el área de administración.</li>'));
   }
 
   await rm('dist', { recursive: true, force: true });

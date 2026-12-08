@@ -33,4 +33,4 @@ jobs:
             echo "::error::Falta configurar el secreto CLOUDFLARE_API_TOKEN."
             exit 1
           fi
-          npx --yes wrangler@4 deploy
+          npx --yes wrangler@4 deploy --keep-vars
