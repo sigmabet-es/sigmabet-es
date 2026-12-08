@@ -144,9 +144,7 @@ if (matchesApp) {
   };
 
   const teamCrest = (team) =>
-    team?.crest
-      ? `<img src="${escapeHtml(team.crest)}" alt="" loading="lazy" />`
-      : `<span class="daily-team-fallback">${escapeHtml(String(team?.name || "?").slice(0, 2))}</span>`;
+    `<span class="daily-team-fallback">${escapeHtml(String(team?.name || "?").slice(0, 2))}</span>`;
 
   const renderMatchCard = (match) => {
     const home = teamById(match.homeTeamId);

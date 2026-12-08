@@ -111,12 +111,10 @@ const signalNavLink = document.querySelector('.site-nav a[href="senal-sigma.html
 if (signalNavLink || signalFeed) {
   const legacyTrackingSheet =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vQF6IjnBd19bjJ8Ws5La0n8FBKmh-ad3Kfj89CQRCKi3JrbsTGcuIn6WJaqkQXL_A/pub?gid=544576635&single=true&output=csv";
-  const fallbackSignalSheet =
-    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQF6IjnBd19bjJ8Ws5La0n8FBKmh-ad3Kfj89CQRCKi3JrbsTGcuIn6WJaqkQXL_A/pub?gid=1487545286&single=true&output=csv";
-  const signalSheetUrl = signalFeed?.dataset.sheetUrl?.trim() || signalNavLink?.dataset.signalSheetUrl?.trim() || fallbackSignalSheet;
+  const signalSheetUrl = signalFeed?.dataset.sheetUrl?.trim() || signalNavLink?.dataset.signalSheetUrl?.trim() || "";
   const signalDedicatedFlag = signalFeed?.dataset.dedicatedSheet === "true" || signalNavLink?.dataset.dedicatedSheet === "true";
   const signalDedicatedSheet = signalDedicatedFlag && signalSheetUrl !== legacyTrackingSheet;
-  const signalSheetReady = !signalDedicatedFlag || signalDedicatedSheet;
+  const signalSheetReady = Boolean(signalSheetUrl) && (!signalDedicatedFlag || signalDedicatedSheet);
   const signalRefreshMs = Number(signalFeed?.dataset.refreshMs || 60000);
   const signalTargets = {
     badges: signalFeed ? [...signalFeed.querySelectorAll("[data-signal-badge]")] : [],

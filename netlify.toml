@@ -1,3 +1,15 @@
+[build]
+  command = "node tools/build-netlify.mjs"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+
+[[redirects]]
+  from = "/api/registro"
+  to = "/.netlify/functions/registro"
+  status = 200
+
 [[edge_functions]]
   path = "/admin/*"
   function = "private-analyzer"

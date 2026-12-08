@@ -128,6 +128,22 @@ def convert(fixtures, roster, standings, previous, updated):
             'lastUpdated': item.get('lastUpdated') or updated,
             'source': 'football-data.org', 'quality': old.get('quality', 'data_only'),
             'robots': old.get('robots', 'noindex')}
+        # Preserve the data vintage used by the experimental as-of engine.
+        # Provider lastUpdated is not evidence that our system already knew a result.
+        changed = bool(old) and any(old.get(key) != match.get(key)
+            for key in ('startDate', 'status', 'score', 'homeTeamId', 'awayTeamId'))
+        if changed:
+            previous_version = {key: value for key, value in old.items() if key != 'resultVersions'}
+            match['resultVersions'] = list(old.get('resultVersions', [])) + [{
+                'recordedAt': updated, 'previous': previous_version,
+                'source': 'football-data.org'}]
+            match['availableAt'] = updated
+            match['availabilityBasis'] = 'observed API synchronization; not backdated'
+        elif not old:
+            match['firstSeenAt'] = updated
+            if match['status'] == 'finalizado':
+                match['availableAt'] = updated
+                match['availabilityBasis'] = 'observed API synchronization; not backdated'
         matches.append(match)
     if len(matches) < len(old_matches):
         raise ValueError('El calendario recibido está incompleto; se conserva la copia anterior.')

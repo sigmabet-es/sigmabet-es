@@ -1,0 +1,1105 @@
+{
+  "reviewedAt": "2026-11-06T23:26:47.645Z",
+  "method": "One-off manual review of official LaLiga round pages; no scheduled scraper; publication/ingestion time is not backdated.",
+  "records": [
+    {
+      "round": 1,
+      "date": "2026-08-15",
+      "timeMadrid": "19:30",
+      "home": "Deportivo Alavés",
+      "away": "Getafe CF",
+      "homeGoals": 3,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-1"
+    },
+    {
+      "round": 1,
+      "date": "2026-08-15",
+      "timeMadrid": "21:30",
+      "home": "Sevilla FC",
+      "away": "Rayo Vallecano",
+      "homeGoals": 2,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-1"
+    },
+    {
+      "round": 1,
+      "date": "2026-08-16",
+      "timeMadrid": "17:00",
+      "home": "R. Racing Club",
+      "away": "Villarreal CF",
+      "homeGoals": 2,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-1"
+    },
+    {
+      "round": 1,
+      "date": "2026-08-16",
+      "timeMadrid": "19:00",
+      "home": "RCD Espanyol de Barcelona",
+      "away": "Levante UD",
+      "homeGoals": 3,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-1"
+    },
+    {
+      "round": 1,
+      "date": "2026-08-17",
+      "timeMadrid": "21:00",
+      "home": "RC Deportivo",
+      "away": "Elche CF",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-1"
+    },
+    {
+      "round": 1,
+      "date": "2026-08-19",
+      "timeMadrid": "21:00",
+      "home": "Atlético de Madrid",
+      "away": "Málaga CF",
+      "homeGoals": 2,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-1"
+    },
+    {
+      "round": 1,
+      "date": "2026-08-25",
+      "timeMadrid": "21:00",
+      "home": "Valencia CF",
+      "away": "Real Betis",
+      "homeGoals": 0,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-1"
+    },
+    {
+      "round": 1,
+      "date": "2026-08-26",
+      "timeMadrid": "21:00",
+      "home": "Real Madrid",
+      "away": "Real Sociedad",
+      "homeGoals": 4,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-1"
+    },
+    {
+      "round": 1,
+      "date": "2026-08-27",
+      "timeMadrid": "20:30",
+      "home": "Celta",
+      "away": "CA Osasuna",
+      "homeGoals": 1,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-1"
+    },
+    {
+      "round": 1,
+      "date": "2026-08-27",
+      "timeMadrid": "21:00",
+      "home": "FC Barcelona",
+      "away": "Athletic Club",
+      "homeGoals": 2,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-1"
+    },
+    {
+      "round": 2,
+      "date": "2026-08-20",
+      "timeMadrid": "21:00",
+      "home": "Rayo Vallecano",
+      "away": "Deportivo Alavés",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-2"
+    },
+    {
+      "round": 2,
+      "date": "2026-08-21",
+      "timeMadrid": "21:00",
+      "home": "Real Betis",
+      "away": "Real Sociedad",
+      "homeGoals": 1,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-2"
+    },
+    {
+      "round": 2,
+      "date": "2026-08-22",
+      "timeMadrid": "17:00",
+      "home": "Athletic Club",
+      "away": "Sevilla FC",
+      "homeGoals": 1,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-2"
+    },
+    {
+      "round": 2,
+      "date": "2026-08-22",
+      "timeMadrid": "19:30",
+      "home": "Valencia CF",
+      "away": "Celta",
+      "homeGoals": 0,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-2"
+    },
+    {
+      "round": 2,
+      "date": "2026-08-22",
+      "timeMadrid": "21:30",
+      "home": "RCD Espanyol de Barcelona",
+      "away": "Real Madrid",
+      "homeGoals": 1,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-2"
+    },
+    {
+      "round": 2,
+      "date": "2026-08-23",
+      "timeMadrid": "17:00",
+      "home": "Atlético de Madrid",
+      "away": "Villarreal CF",
+      "homeGoals": 2,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-2"
+    },
+    {
+      "round": 2,
+      "date": "2026-08-23",
+      "timeMadrid": "19:30",
+      "home": "Getafe CF",
+      "away": "R. Racing Club",
+      "homeGoals": 1,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-2"
+    },
+    {
+      "round": 2,
+      "date": "2026-08-23",
+      "timeMadrid": "21:30",
+      "home": "Elche CF",
+      "away": "FC Barcelona",
+      "homeGoals": 0,
+      "awayGoals": 5,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-2"
+    },
+    {
+      "round": 2,
+      "date": "2026-08-24",
+      "timeMadrid": "19:30",
+      "home": "CA Osasuna",
+      "away": "Levante UD",
+      "homeGoals": 0,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-2"
+    },
+    {
+      "round": 2,
+      "date": "2026-08-24",
+      "timeMadrid": "21:30",
+      "home": "Málaga CF",
+      "away": "RC Deportivo",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-2"
+    },
+    {
+      "round": 3,
+      "date": "2026-08-28",
+      "timeMadrid": "19:00",
+      "home": "R. Racing Club",
+      "away": "Elche CF",
+      "homeGoals": 3,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-3"
+    },
+    {
+      "round": 3,
+      "date": "2026-08-28",
+      "timeMadrid": "21:30",
+      "home": "Deportivo Alavés",
+      "away": "Villarreal CF",
+      "homeGoals": 1,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-3"
+    },
+    {
+      "round": 3,
+      "date": "2026-08-29",
+      "timeMadrid": "17:00",
+      "home": "Levante UD",
+      "away": "Real Betis",
+      "homeGoals": 5,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-3"
+    },
+    {
+      "round": 3,
+      "date": "2026-08-29",
+      "timeMadrid": "19:00",
+      "home": "Real Sociedad",
+      "away": "RCD Espanyol de Barcelona",
+      "homeGoals": 2,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-3"
+    },
+    {
+      "round": 3,
+      "date": "2026-08-29",
+      "timeMadrid": "21:30",
+      "home": "Sevilla FC",
+      "away": "Atlético de Madrid",
+      "homeGoals": 1,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-3"
+    },
+    {
+      "round": 3,
+      "date": "2026-08-30",
+      "timeMadrid": "17:00",
+      "home": "Real Madrid",
+      "away": "Málaga CF",
+      "homeGoals": 4,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-3"
+    },
+    {
+      "round": 3,
+      "date": "2026-08-30",
+      "timeMadrid": "19:30",
+      "home": "RC Deportivo",
+      "away": "Valencia CF",
+      "homeGoals": 3,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-3"
+    },
+    {
+      "round": 3,
+      "date": "2026-08-30",
+      "timeMadrid": "21:30",
+      "home": "Celta",
+      "away": "Athletic Club",
+      "homeGoals": 0,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-3"
+    },
+    {
+      "round": 3,
+      "date": "2026-08-31",
+      "timeMadrid": "19:30",
+      "home": "CA Osasuna",
+      "away": "Getafe CF",
+      "homeGoals": 1,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-3"
+    },
+    {
+      "round": 3,
+      "date": "2026-08-31",
+      "timeMadrid": "21:30",
+      "home": "FC Barcelona",
+      "away": "Rayo Vallecano",
+      "homeGoals": 5,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-3"
+    },
+    {
+      "round": 4,
+      "date": "2026-09-04",
+      "timeMadrid": "21:00",
+      "home": "Real Betis",
+      "away": "Real Madrid",
+      "homeGoals": 1,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-4"
+    },
+    {
+      "round": 4,
+      "date": "2026-09-05",
+      "timeMadrid": "16:15",
+      "home": "Athletic Club",
+      "away": "Atlético de Madrid",
+      "homeGoals": 3,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-4"
+    },
+    {
+      "round": 4,
+      "date": "2026-09-05",
+      "timeMadrid": "18:30",
+      "home": "Rayo Vallecano",
+      "away": "R. Racing Club",
+      "homeGoals": 3,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-4"
+    },
+    {
+      "round": 4,
+      "date": "2026-09-05",
+      "timeMadrid": "21:00",
+      "home": "Villarreal CF",
+      "away": "RC Deportivo",
+      "homeGoals": 2,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-4"
+    },
+    {
+      "round": 4,
+      "date": "2026-09-06",
+      "timeMadrid": "16:15",
+      "home": "Valencia CF",
+      "away": "FC Barcelona",
+      "homeGoals": 0,
+      "awayGoals": 5,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-4"
+    },
+    {
+      "round": 4,
+      "date": "2026-09-06",
+      "timeMadrid": "18:30",
+      "home": "Deportivo Alavés",
+      "away": "CA Osasuna",
+      "homeGoals": 5,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-4"
+    },
+    {
+      "round": 4,
+      "date": "2026-09-06",
+      "timeMadrid": "18:30",
+      "home": "Málaga CF",
+      "away": "Levante UD",
+      "homeGoals": 0,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-4"
+    },
+    {
+      "round": 4,
+      "date": "2026-09-06",
+      "timeMadrid": "21:00",
+      "home": "RCD Espanyol de Barcelona",
+      "away": "Sevilla FC",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-4"
+    },
+    {
+      "round": 4,
+      "date": "2026-09-07",
+      "timeMadrid": "19:00",
+      "home": "Getafe CF",
+      "away": "Celta",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-4"
+    },
+    {
+      "round": 4,
+      "date": "2026-09-07",
+      "timeMadrid": "21:30",
+      "home": "Elche CF",
+      "away": "Real Sociedad",
+      "homeGoals": 2,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-4"
+    },
+    {
+      "round": 5,
+      "date": "2026-09-11",
+      "timeMadrid": "21:00",
+      "home": "Sevilla FC",
+      "away": "Valencia CF",
+      "homeGoals": 1,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-5"
+    },
+    {
+      "round": 5,
+      "date": "2026-09-12",
+      "timeMadrid": "14:00",
+      "home": "R. Racing Club",
+      "away": "Deportivo Alavés",
+      "homeGoals": 2,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-5"
+    },
+    {
+      "round": 5,
+      "date": "2026-09-12",
+      "timeMadrid": "16:15",
+      "home": "CA Osasuna",
+      "away": "RCD Espanyol de Barcelona",
+      "homeGoals": 0,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-5"
+    },
+    {
+      "round": 5,
+      "date": "2026-09-12",
+      "timeMadrid": "18:30",
+      "home": "Athletic Club",
+      "away": "Elche CF",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-5"
+    },
+    {
+      "round": 5,
+      "date": "2026-09-12",
+      "timeMadrid": "21:00",
+      "home": "Real Madrid",
+      "away": "Rayo Vallecano",
+      "homeGoals": 4,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-5"
+    },
+    {
+      "round": 5,
+      "date": "2026-09-13",
+      "timeMadrid": "14:00",
+      "home": "Celta",
+      "away": "Málaga CF",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-5"
+    },
+    {
+      "round": 5,
+      "date": "2026-09-13",
+      "timeMadrid": "16:15",
+      "home": "Levante UD",
+      "away": "FC Barcelona",
+      "homeGoals": 2,
+      "awayGoals": 4,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-5"
+    },
+    {
+      "round": 5,
+      "date": "2026-09-13",
+      "timeMadrid": "18:30",
+      "home": "Getafe CF",
+      "away": "RC Deportivo",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-5"
+    },
+    {
+      "round": 5,
+      "date": "2026-09-13",
+      "timeMadrid": "21:00",
+      "home": "Real Sociedad",
+      "away": "Atlético de Madrid",
+      "homeGoals": 0,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-5"
+    },
+    {
+      "round": 5,
+      "date": "2026-09-14",
+      "timeMadrid": "21:00",
+      "home": "Villarreal CF",
+      "away": "Real Betis",
+      "homeGoals": 1,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-5"
+    },
+    {
+      "round": 6,
+      "date": "2026-09-03",
+      "timeMadrid": "21:00",
+      "home": "Real Sociedad",
+      "away": "Celta",
+      "homeGoals": 0,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-6"
+    },
+    {
+      "round": 6,
+      "date": "2026-09-15",
+      "timeMadrid": "19:00",
+      "home": "Rayo Vallecano",
+      "away": "RCD Espanyol de Barcelona",
+      "homeGoals": 2,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-6"
+    },
+    {
+      "round": 6,
+      "date": "2026-09-15",
+      "timeMadrid": "20:00",
+      "home": "Deportivo Alavés",
+      "away": "Valencia CF",
+      "homeGoals": 0,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-6"
+    },
+    {
+      "round": 6,
+      "date": "2026-09-15",
+      "timeMadrid": "21:30",
+      "home": "Elche CF",
+      "away": "Real Madrid",
+      "homeGoals": 2,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-6"
+    },
+    {
+      "round": 6,
+      "date": "2026-09-16",
+      "timeMadrid": "19:00",
+      "home": "Atlético de Madrid",
+      "away": "CA Osasuna",
+      "homeGoals": 4,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-6"
+    },
+    {
+      "round": 6,
+      "date": "2026-09-16",
+      "timeMadrid": "19:00",
+      "home": "RC Deportivo",
+      "away": "Sevilla FC",
+      "homeGoals": 0,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-6"
+    },
+    {
+      "round": 6,
+      "date": "2026-09-16",
+      "timeMadrid": "21:30",
+      "home": "FC Barcelona",
+      "away": "R. Racing Club",
+      "homeGoals": 7,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-6"
+    },
+    {
+      "round": 6,
+      "date": "2026-09-17",
+      "timeMadrid": "19:00",
+      "home": "Real Betis",
+      "away": "Getafe CF",
+      "homeGoals": 1,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-6"
+    },
+    {
+      "round": 6,
+      "date": "2026-09-17",
+      "timeMadrid": "21:30",
+      "home": "Málaga CF",
+      "away": "Villarreal CF",
+      "homeGoals": 1,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-6"
+    },
+    {
+      "round": 6,
+      "date": "2026-10-21",
+      "timeMadrid": "20:00",
+      "home": "Levante UD",
+      "away": "Athletic Club",
+      "homeGoals": 3,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-6"
+    },
+    {
+      "round": 7,
+      "date": "2026-09-18",
+      "timeMadrid": "21:00",
+      "home": "RCD Espanyol de Barcelona",
+      "away": "Elche CF",
+      "homeGoals": 1,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-7"
+    },
+    {
+      "round": 7,
+      "date": "2026-09-19",
+      "timeMadrid": "14:00",
+      "home": "CA Osasuna",
+      "away": "Rayo Vallecano",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-7"
+    },
+    {
+      "round": 7,
+      "date": "2026-09-19",
+      "timeMadrid": "16:15",
+      "home": "Athletic Club",
+      "away": "Deportivo Alavés",
+      "homeGoals": 0,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-7"
+    },
+    {
+      "round": 7,
+      "date": "2026-09-19",
+      "timeMadrid": "18:30",
+      "home": "Celta",
+      "away": "R. Racing Club",
+      "homeGoals": 5,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-7"
+    },
+    {
+      "round": 7,
+      "date": "2026-09-19",
+      "timeMadrid": "21:00",
+      "home": "Sevilla FC",
+      "away": "FC Barcelona",
+      "homeGoals": 1,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-7"
+    },
+    {
+      "round": 7,
+      "date": "2026-09-20",
+      "timeMadrid": "14:00",
+      "home": "Getafe CF",
+      "away": "Málaga CF",
+      "homeGoals": 1,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-7"
+    },
+    {
+      "round": 7,
+      "date": "2026-09-20",
+      "timeMadrid": "16:15",
+      "home": "Atlético de Madrid",
+      "away": "Real Madrid",
+      "homeGoals": 2,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-7"
+    },
+    {
+      "round": 7,
+      "date": "2026-09-20",
+      "timeMadrid": "18:30",
+      "home": "RC Deportivo",
+      "away": "Real Betis",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-7"
+    },
+    {
+      "round": 7,
+      "date": "2026-09-20",
+      "timeMadrid": "18:30",
+      "home": "Villarreal CF",
+      "away": "Levante UD",
+      "homeGoals": 3,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-7"
+    },
+    {
+      "round": 7,
+      "date": "2026-09-20",
+      "timeMadrid": "21:00",
+      "home": "Valencia CF",
+      "away": "Real Sociedad",
+      "homeGoals": 2,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-7"
+    },
+    {
+      "round": 8,
+      "date": "2026-10-09",
+      "timeMadrid": "21:00",
+      "home": "Málaga CF",
+      "away": "RCD Espanyol de Barcelona",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-8"
+    },
+    {
+      "round": 8,
+      "date": "2026-10-10",
+      "timeMadrid": "16:15",
+      "home": "Deportivo Alavés",
+      "away": "Atlético de Madrid",
+      "homeGoals": 1,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-8"
+    },
+    {
+      "round": 8,
+      "date": "2026-10-10",
+      "timeMadrid": "18:30",
+      "home": "FC Barcelona",
+      "away": "Getafe CF",
+      "homeGoals": 3,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-8"
+    },
+    {
+      "round": 8,
+      "date": "2026-10-10",
+      "timeMadrid": "21:00",
+      "home": "Real Madrid",
+      "away": "Villarreal CF",
+      "homeGoals": 1,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-8"
+    },
+    {
+      "round": 8,
+      "date": "2026-10-11",
+      "timeMadrid": "14:00",
+      "home": "Elche CF",
+      "away": "Celta",
+      "homeGoals": 0,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-8"
+    },
+    {
+      "round": 8,
+      "date": "2026-10-11",
+      "timeMadrid": "16:15",
+      "home": "Real Sociedad",
+      "away": "RC Deportivo",
+      "homeGoals": 3,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-8"
+    },
+    {
+      "round": 8,
+      "date": "2026-10-11",
+      "timeMadrid": "18:30",
+      "home": "Real Betis",
+      "away": "CA Osasuna",
+      "homeGoals": 5,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-8"
+    },
+    {
+      "round": 8,
+      "date": "2026-10-11",
+      "timeMadrid": "21:00",
+      "home": "R. Racing Club",
+      "away": "Valencia CF",
+      "homeGoals": 2,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-8"
+    },
+    {
+      "round": 8,
+      "date": "2026-10-12",
+      "timeMadrid": "21:00",
+      "home": "Levante UD",
+      "away": "Sevilla FC",
+      "homeGoals": 3,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-8"
+    },
+    {
+      "round": 8,
+      "date": "2026-12-09",
+      "timeMadrid": "20:00",
+      "home": "Rayo Vallecano",
+      "away": "Athletic Club",
+      "status": "programado",
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-8"
+    },
+    {
+      "round": 9,
+      "date": "2026-10-16",
+      "timeMadrid": "21:00",
+      "home": "RC Deportivo",
+      "away": "Levante UD",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-9"
+    },
+    {
+      "round": 9,
+      "date": "2026-10-17",
+      "timeMadrid": "14:00",
+      "home": "RCD Espanyol de Barcelona",
+      "away": "Atlético de Madrid",
+      "homeGoals": 0,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-9"
+    },
+    {
+      "round": 9,
+      "date": "2026-10-17",
+      "timeMadrid": "16:15",
+      "home": "Villarreal CF",
+      "away": "Elche CF",
+      "homeGoals": 0,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-9"
+    },
+    {
+      "round": 9,
+      "date": "2026-10-17",
+      "timeMadrid": "18:30",
+      "home": "Real Betis",
+      "away": "FC Barcelona",
+      "homeGoals": 2,
+      "awayGoals": 5,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-9"
+    },
+    {
+      "round": 9,
+      "date": "2026-10-17",
+      "timeMadrid": "21:00",
+      "home": "Valencia CF",
+      "away": "Athletic Club",
+      "homeGoals": 0,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-9"
+    },
+    {
+      "round": 9,
+      "date": "2026-10-18",
+      "timeMadrid": "14:00",
+      "home": "CA Osasuna",
+      "away": "R. Racing Club",
+      "homeGoals": 2,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-9"
+    },
+    {
+      "round": 9,
+      "date": "2026-10-18",
+      "timeMadrid": "16:15",
+      "home": "Celta",
+      "away": "Deportivo Alavés",
+      "homeGoals": 2,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-9"
+    },
+    {
+      "round": 9,
+      "date": "2026-10-18",
+      "timeMadrid": "18:30",
+      "home": "Málaga CF",
+      "away": "Real Sociedad",
+      "homeGoals": 2,
+      "awayGoals": 5,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-9"
+    },
+    {
+      "round": 9,
+      "date": "2026-10-18",
+      "timeMadrid": "21:00",
+      "home": "Real Madrid",
+      "away": "Sevilla FC",
+      "homeGoals": 4,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-9"
+    },
+    {
+      "round": 9,
+      "date": "2026-10-19",
+      "timeMadrid": "21:00",
+      "home": "Getafe CF",
+      "away": "Rayo Vallecano",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-9"
+    },
+    {
+      "round": 10,
+      "date": "2026-10-23",
+      "timeMadrid": "21:00",
+      "home": "Deportivo Alavés",
+      "away": "Málaga CF",
+      "homeGoals": 1,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-10"
+    },
+    {
+      "round": 10,
+      "date": "2026-10-24",
+      "timeMadrid": "14:00",
+      "home": "Rayo Vallecano",
+      "away": "Elche CF",
+      "homeGoals": 0,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-10"
+    },
+    {
+      "round": 10,
+      "date": "2026-10-24",
+      "timeMadrid": "16:15",
+      "home": "R. Racing Club",
+      "away": "RCD Espanyol de Barcelona",
+      "homeGoals": 2,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-10"
+    },
+    {
+      "round": 10,
+      "date": "2026-10-24",
+      "timeMadrid": "18:30",
+      "home": "Valencia CF",
+      "away": "Villarreal CF",
+      "homeGoals": 1,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-10"
+    },
+    {
+      "round": 10,
+      "date": "2026-10-24",
+      "timeMadrid": "21:00",
+      "home": "Atlético de Madrid",
+      "away": "RC Deportivo",
+      "homeGoals": 1,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-10"
+    },
+    {
+      "round": 10,
+      "date": "2026-10-25",
+      "timeMadrid": "14:00",
+      "home": "Athletic Club",
+      "away": "Getafe CF",
+      "homeGoals": 4,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-10"
+    },
+    {
+      "round": 10,
+      "date": "2026-10-25",
+      "timeMadrid": "16:15",
+      "home": "Celta",
+      "away": "Real Betis",
+      "homeGoals": 0,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-10"
+    },
+    {
+      "round": 10,
+      "date": "2026-10-25",
+      "timeMadrid": "18:30",
+      "home": "Real Sociedad",
+      "away": "Levante UD",
+      "homeGoals": 2,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-10"
+    },
+    {
+      "round": 10,
+      "date": "2026-10-25",
+      "timeMadrid": "21:00",
+      "home": "FC Barcelona",
+      "away": "Real Madrid",
+      "homeGoals": 1,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-10"
+    },
+    {
+      "round": 10,
+      "date": "2026-10-26",
+      "timeMadrid": "21:00",
+      "home": "Sevilla FC",
+      "away": "CA Osasuna",
+      "homeGoals": 2,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-10"
+    },
+    {
+      "round": 11,
+      "date": "2026-10-30",
+      "timeMadrid": "21:00",
+      "home": "Villarreal CF",
+      "away": "RCD Espanyol de Barcelona",
+      "homeGoals": 0,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-11"
+    },
+    {
+      "round": 11,
+      "date": "2026-10-31",
+      "timeMadrid": "14:00",
+      "home": "Levante UD",
+      "away": "Atlético de Madrid",
+      "homeGoals": 0,
+      "awayGoals": 2,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-11"
+    },
+    {
+      "round": 11,
+      "date": "2026-10-31",
+      "timeMadrid": "16:15",
+      "home": "Rayo Vallecano",
+      "away": "Celta",
+      "homeGoals": 3,
+      "awayGoals": 0,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-11"
+    },
+    {
+      "round": 11,
+      "date": "2026-10-31",
+      "timeMadrid": "18:30",
+      "home": "Real Betis",
+      "away": "Málaga CF",
+      "homeGoals": 2,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-11"
+    },
+    {
+      "round": 11,
+      "date": "2026-10-31",
+      "timeMadrid": "21:00",
+      "home": "FC Barcelona",
+      "away": "Deportivo Alavés",
+      "homeGoals": 6,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-11"
+    },
+    {
+      "round": 11,
+      "date": "2026-11-01",
+      "timeMadrid": "14:00",
+      "home": "Getafe CF",
+      "away": "Sevilla FC",
+      "homeGoals": 3,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-11"
+    },
+    {
+      "round": 11,
+      "date": "2026-11-01",
+      "timeMadrid": "16:15",
+      "home": "R. Racing Club",
+      "away": "Real Madrid",
+      "homeGoals": 0,
+      "awayGoals": 3,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-11"
+    },
+    {
+      "round": 11,
+      "date": "2026-11-01",
+      "timeMadrid": "18:30",
+      "home": "Elche CF",
+      "away": "Valencia CF",
+      "homeGoals": 0,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-11"
+    },
+    {
+      "round": 11,
+      "date": "2026-11-01",
+      "timeMadrid": "21:00",
+      "home": "Athletic Club",
+      "away": "Real Sociedad",
+      "homeGoals": 2,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-11"
+    },
+    {
+      "round": 11,
+      "date": "2026-11-02",
+      "timeMadrid": "21:00",
+      "home": "RC Deportivo",
+      "away": "CA Osasuna",
+      "homeGoals": 2,
+      "awayGoals": 1,
+      "source": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-11"
+    }
+  ]
+}

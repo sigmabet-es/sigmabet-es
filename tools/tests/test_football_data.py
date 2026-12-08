@@ -38,6 +38,25 @@ class FootballDataTests(unittest.TestCase):
         self.assertEqual(second['analysis'], 'Keep editorial')
         self.assertEqual(second['localDate'], '2026-09-20')
 
+    def test_result_revisions_preserve_previous_vintage_and_observation_time(self):
+        first = self.convert()
+        self.previous = first
+        self.fixtures['matches'][0]['score']['fullTime']['home'] = 3
+        stamp = '2026-09-11T12:00:00Z'
+        result = sync.convert(self.fixtures, self.teams, self.standings, self.previous, stamp)['matches'][0]
+        self.assertEqual(result['availableAt'], stamp)
+        self.assertEqual(result['resultVersions'][-1]['previous']['score']['home'], 2)
+        self.assertEqual(result['score']['home'], 3)
+        self.assertEqual(first['matches'][0]['score']['home'], 2)
+
+    def test_unchanged_result_keeps_original_availability(self):
+        first = self.convert()
+        self.previous = first
+        result = sync.convert(self.fixtures, self.teams, self.standings, self.previous,
+            '2026-09-12T12:00:00Z')['matches'][0]
+        self.assertEqual(result['availableAt'], first['matches'][0]['availableAt'])
+        self.assertEqual(len(result['resultVersions']), len(first['matches'][0]['resultVersions']))
+
     def test_statistics_and_timezone(self):
         data = self.convert()
         self.assertEqual(data['matches'][0]['localDate'], '2026-09-11')

@@ -24,3 +24,7 @@ assets/favicon.svg
 *.db
 __pycache__/
 *.pyc
+
+# Capturas de cuotas y copias de trabajo del laboratorio, solo locales
+/data/valor/
+/data/analisis/

@@ -114,6 +114,11 @@
     $("fixture").addEventListener("change",()=>{state.activeTeamId=fixture()?.homeTeamId||null;render();});$("line").addEventListener("input",render);$("seasons").addEventListener("change",render);$("analyze").addEventListener("click",render);
     document.querySelector(".mode-switch").addEventListener("click",(event)=>{const button=event.target.closest("[data-mode]");if(button)changeMode(button.dataset.mode);});
     $("comparison").addEventListener("click",(event)=>{const button=event.target.closest("[data-team]");if(button){state.activeTeamId=button.dataset.team;render();}});
-    try{const[current,history]=await Promise.all([fetch("/data/prepartido/laliga.json").then((response)=>response.json()),fetch("/data/prepartido/history.json").then((response)=>response.json())]);setup(history,current);}catch(error){$("matches").innerHTML='<p class="empty">No se han podido cargar los datos. Vuelve a intentarlo.</p>';$("summary-text").textContent="Error al cargar la base de datos.";}
+    try{const[current,history]=await Promise.all([fetch("/data/prepartido/laliga.json").then((response)=>response.json()),fetch("/admin/data/history.json").then(response => {
+      if (response.status === 404 && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+        return fetch("/data/prepartido/history.json");
+      }
+      return response;
+    }).then((response)=>response.json())]);setup(history,current);}catch(error){$("matches").innerHTML='<p class="empty">No se han podido cargar los datos. Vuelve a intentarlo.</p>';$("summary-text").textContent="Error al cargar la base de datos.";}
   });
 })();

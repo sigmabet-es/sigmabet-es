@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {adaptOdds,collectionDecision,SPORT} from '../../buscador-valor/provider.mjs';
+const at='2026-11-07T12:00:00Z',teams=[{id:'fc-barcelona',name:'FC Barcelona'},{id:'real-madrid',name:'Real Madrid'}],fixture={id:'match',competitionId:'laliga',status:'programado',homeTeamId:'fc-barcelona',awayTeamId:'real-madrid',startDate:'2026-11-07T14:00:00Z'};
+const event={id:'event',sport_key:SPORT,home_team:'Barcelona',away_team:'Real Madrid',commence_time:fixture.startDate,bookmakers:[{key:'pinnacle',title:'Pinnacle',last_update:'2026-11-07T11:50:00Z',markets:[{key:'h2h',outcomes:[{name:'Barcelona',price:2},{name:'Draw',price:3},{name:'Real Madrid',price:4}]},{key:'spreads',outcomes:[{name:'Barcelona',point:-1.5,price:3},{name:'Real Madrid',point:1.5,price:1.5}]},{key:'totals',outcomes:[{name:'Over',point:2.5,price:2},{name:'Under',point:2,price:2}]}]}]};
+test('maps exact sides, supported lines and genuine provider timestamp',()=>{const {quotes}=adaptOdds([event],[fixture],teams,at);assert.deepEqual(quotes.map(q=>q.market),['1','2','over2.5']);assert.equal(quotes[0].capturedAt,event.bookmakers[0].last_update);assert.equal(quotes[0].receivedAt,at);assert.equal(quotes[0].commission,0);});
+test('excludes reversed sides, ambiguous matches, late schedule and live events',()=>{for(const f of [{...fixture,homeTeamId:fixture.awayTeamId,awayTeamId:fixture.homeTeamId},{...fixture,startDate:'2026-11-07T15:00:00Z'}])assert.equal(adaptOdds([event],[f],teams,at).quotes.length,0);assert.equal(adaptOdds([event],[fixture,fixture],teams,at).quotes.length,0);assert.equal(adaptOdds([event],[fixture],teams,'2026-11-07T15:00:00Z').quotes.length,0);});
+test('exchanges, unsupported period markets and future timestamps not imported',()=>{const e=structuredClone(event);e.bookmakers[0].key='betfair_ex_eu';assert.equal(adaptOdds([e],[fixture],teams,at).quotes.length,0);e.bookmakers[0].key='pinnacle';e.bookmakers[0].last_update='2026-11-08T00:00:00Z';assert.equal(adaptOdds([e],[fixture],teams,at).quotes.length,0);});
+test('budget, cooldown, season month reset and match window',()=>{assert.equal(collectionDecision([fixture],{},at).collect,true);assert.equal(collectionDecision([fixture],{month:'2026-11',reservedCredits:450},at).collect,false);assert.equal(collectionDecision([fixture],{month:'2026-10',reservedCredits:450},at).collect,true);assert.equal(collectionDecision([fixture],{lastAttemptAt:'2026-11-07T11:45:00Z'},at).collect,false);assert.equal(collectionDecision([],{},at).collect,false);});
+test('failed attempts do not impose successful-capture cooldown; manual still respects budget',()=>{
+ const ledger={month:'2026-11',reservedCredits:3,lastAttemptAt:'2026-11-07T11:50:00Z',lastOutcome:'error'};
+ assert.equal(collectionDecision([fixture],ledger,at).collect,true);
+ assert.equal(collectionDecision([fixture],{...ledger,lastOutcome:'ok'},at).collect,false);
+ assert.equal(collectionDecision([fixture],{...ledger,lastOutcome:'ok'},at,{manual:true}).collect,true);
+ assert.equal(collectionDecision([fixture],{...ledger,lastAttemptAt:'2026-11-07T11:59:30Z'},at,{manual:true}).collect,false);
+ assert.equal(collectionDecision([fixture],{...ledger,reservedCredits:450},at,{manual:true}).collect,false);
+});

@@ -394,7 +394,6 @@ const renderLineupCard = (match, team, typeLabel) => {
     ${
       players.length
         ? `<div class="lineup-pitch" aria-label="Alineación probable de ${escapeHtml(team?.name || "Equipo")}">
-            ${team?.crest ? `<img class="lineup-watermark" src="${escapeHtml(team.crest)}" alt="" loading="lazy" />` : ""}
             <div class="pitch-lines" aria-hidden="true"></div>
             <ol class="pitch-lineup">${rows
               .map((row) => {
@@ -1227,9 +1226,7 @@ const renderFinishedMatchStats = (match, home, away) => {
 };
 
 const renderCrest = (team) =>
-  team?.crest
-    ? `<img src="${escapeHtml(team.crest)}" alt="" loading="lazy" />`
-    : `<span class="match-team-fallback">${escapeHtml(String(team?.name || "?").slice(0, 2))}</span>`;
+  `<span class="match-team-fallback">${escapeHtml(String(team?.name || "?").slice(0, 2))}</span>`;
 
 const renderMetaItem = ({ icon, label, value, extra = "" }) => `<div class="match-meta-item">
   <span>${icons[icon] || ""}${escapeHtml(label)}</span>
@@ -1321,7 +1318,7 @@ const renderMatch = (data, match) => {
       ${renderFinishedMatchStats(match, home, away)}
       ${renderSquadSection(match, home, away)}
       ${renderMatchOverview(data, match, home, away)}
-      ${match.footballDataId ? `<p class="match-source-note">Calendario, resultados y árbitros: <a href="https://www.football-data.org">football-data.org</a>. Estadísticas del encuentro: <a href="https://www.football-data.co.uk">football-data.co.uk</a>. Actualizado ${escapeHtml(formatShortDate(data.lastUpdated))}; los datos gratuitos pueden publicarse con retraso.</p>` : ""}
+      ${match.footballDataId ? `<p class="match-source-note"><a href="https://www.football-data.org">Football data provided by the Football-Data.org API</a>. Estadísticas del encuentro: <a href="https://www.football-data.co.uk">football-data.co.uk</a>. Actualizado ${escapeHtml(formatShortDate(data.lastUpdated))}; los datos gratuitos pueden publicarse con retraso.</p>` : ""}
     </article>`;
 
   const structuredData = {

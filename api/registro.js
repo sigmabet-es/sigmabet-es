@@ -273,7 +273,7 @@ module.exports = async function handler(_req, res) {
     memoryCache.updatedAt = payload.updatedAt;
 
     sendJson(res, 200, payload, "public, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400");
-  } catch (error) {
+  } catch {
     if (memoryCache.payload) {
       sendJson(
         res,
@@ -281,7 +281,7 @@ module.exports = async function handler(_req, res) {
         {
           ...memoryCache.payload,
           source: "stale",
-          staleReason: error.message,
+          staleReason: "No se pudo actualizar la fuente.",
         },
         "public, s-maxage=30, stale-while-revalidate=300"
       );
