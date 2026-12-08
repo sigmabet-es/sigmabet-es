@@ -1,0 +1,13 @@
+name = "sigmabet"
+main = "cloudflare/worker.mjs"
+compatibility_date = "2026-12-08"
+workers_dev = false
+preview_urls = false
+
+[build]
+command = "node tools/build-netlify.mjs --cloudflare"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true

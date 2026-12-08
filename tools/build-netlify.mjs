@@ -26,6 +26,31 @@ try {
   await mkdir(join(staging, 'admin/data'), { recursive: true });
   await cp('data/prepartido/history.json', join(staging, 'admin/data/history.json'));
 
+  if (process.argv.includes('--cloudflare')) {
+    const home = join(staging, 'index.html');
+    const homeHtml = await readFile(home, 'utf8');
+    await writeFile(home, homeHtml.replace('    <script src="/assets/js/identity-redirect.js" defer></script>\n', ''));
+
+    const admin = join(staging, 'admin/index.html');
+    const adminHtml = await readFile(admin, 'utf8');
+    await writeFile(admin, adminHtml
+      .replace(/<script src="https:\/\/identity\.netlify\.com[^"]+" defer><\/script>/, '')
+      .replace(/<script src="\/assets\/js\/private-access\.js[^"]*" defer><\/script>/, '')
+      .replace(/<button class="primary" data-login>.*?<\/p>/, '')
+      .replace('data-tools hidden', '')
+      .replace('<button class="secondary" data-logout hidden>Cerrar sesión</button>',
+        '<a class="secondary" href="/cdn-cgi/access/logout">Cerrar sesión</a>'));
+
+    const privacy = join(staging, 'privacidad.html');
+    const privacyHtml = await readFile(privacy, 'utf8');
+    await writeFile(privacy, privacyHtml
+      .replaceAll('Netlify Identity', 'Cloudflare Access')
+      .replaceAll('Netlify', 'Cloudflare')
+      .replace('https://www.netlify.com/privacy/', 'https://www.cloudflare.com/privacypolicy/')
+      .replace(/<li><strong>Sesión de administración:<\/strong>.*?<\/li>/,
+        '<li><strong>Sesión de administración:</strong> Cloudflare Access utiliza una cookie técnica para mantener la sesión durante el plazo configurado para la aplicación privada. Puedes finalizar la sesión desde el área de administración.</li>'));
+  }
+
   await rm('dist', { recursive: true, force: true });
   await rename(staging, 'dist');
 } finally {

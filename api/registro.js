@@ -13,16 +13,10 @@ const applyVoidAdjustment = (row) => {
   return {...base, cuotaOriginal: original, cuota: raw, cuotaAjustada: true};
 };
 
-const SHEET_URL =
-  process.env.SIGMABET_REGISTRY_CSV_URL ||
+const DEFAULT_SHEET_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vQF6IjnBd19bjJ8Ws5La0n8FBKmh-ad3Kfj89CQRCKi3JrbsTGcuIn6WJaqkQXL_A/pub?gid=544576635&single=true&output=csv";
 
-const memoryCache = globalThis.__sigmabetRegistryCache || {
-  payload: null,
-  updatedAt: "",
-};
-
-globalThis.__sigmabetRegistryCache = memoryCache;
+let lastSuccessfulRegistry;
 
 const normalize = (value) =>
   String(value || "")
@@ -248,54 +242,44 @@ const buildPayload = (rows, source) => ({
   summary: calculateSummary(rows),
 });
 
-const sendJson = (res, status, payload, cacheControl) => {
-  res.statusCode = status;
-  res.setHeader("content-type", "application/json; charset=utf-8");
-  res.setHeader("cache-control", cacheControl);
-  res.end(JSON.stringify(payload));
-};
+const json = (payload, status, cacheControl) => Response.json(payload, {
+  status,
+  headers: { "cache-control": cacheControl },
+});
 
-module.exports = async function handler(_req, res) {
+async function getResponse(sheetUrl = DEFAULT_SHEET_URL) {
   try {
-    const separator = SHEET_URL.includes("?") ? "&" : "?";
-    const response = await fetch(`${SHEET_URL}${separator}_=${Date.now()}`, {
+    const source = new URL(sheetUrl);
+    source.searchParams.set("_", Date.now());
+    const response = await fetch(source.href, {
       cache: "no-store",
-      headers: {
-        "user-agent": "SigmaBet registry cache",
-      },
+      headers: { "user-agent": "SigmaBet registry cache" },
+      signal: AbortSignal.timeout(8000),
     });
-
     if (!response.ok) throw new Error(`La fuente respondió ${response.status}`);
 
     const rows = parseRows(await response.text());
     const payload = buildPayload(rows, "fresh");
-    memoryCache.payload = payload;
-    memoryCache.updatedAt = payload.updatedAt;
-
-    sendJson(res, 200, payload, "public, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400");
+    lastSuccessfulRegistry = { sheetUrl, payload };
+    return json(payload, 200, "public, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400");
   } catch {
-    if (memoryCache.payload) {
-      sendJson(
-        res,
-        200,
-        {
-          ...memoryCache.payload,
-          source: "stale",
-          staleReason: "No se pudo actualizar la fuente.",
-        },
-        "public, s-maxage=30, stale-while-revalidate=300"
+    if (lastSuccessfulRegistry?.sheetUrl === sheetUrl) {
+      return json(
+        { ...lastSuccessfulRegistry.payload, source: "stale", staleReason: "No se pudo actualizar la fuente." },
+        200, "public, s-maxage=30, stale-while-revalidate=300"
       );
-      return;
     }
-
-    sendJson(
-      res,
-      503,
-      {
-        source: "error",
-        error: "El registro no está disponible temporalmente. Inténtalo de nuevo más tarde.",
-      },
-      "no-store"
-    );
+    return json({
+      source: "error",
+      error: "El registro no está disponible temporalmente. Inténtalo de nuevo más tarde.",
+    }, 503, "no-store");
   }
+}
+
+module.exports = async function handler(_req, res) {
+  const response = await getResponse(process.env.SIGMABET_REGISTRY_CSV_URL || undefined);
+  res.statusCode = response.status;
+  response.headers.forEach((value, name) => res.setHeader(name, value));
+  res.end(await response.text());
 };
+module.exports.getResponse = getResponse;

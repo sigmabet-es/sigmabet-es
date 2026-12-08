@@ -69,3 +69,12 @@ Pendiente de verificación por el titular antes de dar por cerrada la revisión 
 ## Laboratorio estadístico /analisis
 
 Incluye motor original v0.1 y nueva v0.2 experimental, con dos temporadas, pesos configurables, convergencia y comparación temporal de 1X2/goles/ambos marcan. Véase [documentación de la versión experimental](docs/analisis-v02.md). Sigma sigue desactivado por falta de incertidumbre evaluada.
+
+## Migración a Cloudflare Workers
+
+La configuración está en `wrangler.toml`. Wrangler compila la versión de Cloudflare automáticamente. Para inspeccionarla sin desplegar, ejecutar `node tools/build-netlify.mjs --cloudflare`. El Worker sirve los archivos de `dist/`, el mismo endpoint `/api/registro` y los enlaces antiguos del área privada. La configuración de Netlify queda disponible durante la transición.
+
+1. Conectar el repositorio a Workers Builds o desplegar con `npx wrangler deploy` desde una sesión autenticada. Mantener desactivados `workers.dev` y las URL de vista previa para el Worker de producción. Para probar antes del corte, usar un subdominio de ensayo de una zona Cloudflare.
+2. En Cloudflare Zero Trust, crear una aplicación Access para el dominio de ensayo con cobertura de `/admin` y `/admin/*`. Permitir solo los correos autorizados y configurar su proveedor de identidad. Definir los bindings de texto `ACCESS_ISSUER` con `https://<equipo>.cloudflareaccess.com` y `ACCESS_AUDIENCE` con el AUD de la aplicación. El Worker devuelve 403 si faltan estos valores o no puede verificar el token firmado.
+3. Si Netlify usaba una URL de registro personalizada, trasladarla al binding `SIGMABET_REGISTRY_CSV_URL`. Sin ese valor se usa la fuente pública ya configurada en el proyecto. Comprobar el registro y las páginas de partidos, además del bloqueo anónimo tanto de `/admin/` como de `/admin/data/history.json`. Verificar inicio y cierre de sesión con un administrador.
+4. Antes de cambiar el DNS, inventariar los registros actuales, incluidos los del correo. Configurar Access para `sigmabet.es` con su AUD de producción y asociar el dominio al Worker. Repetir las comprobaciones en el dominio final. Mantener el despliegue anterior disponible para restaurar el DNS si falla la comprobación.
