@@ -8,7 +8,7 @@ Apuestas de futbol con datos, analisis, stake recomendado y registro publico.
 
 - `index.html`
 - `registro.html`
-- `senal-sigma.html`
+- `senal-sigma.html` (aviso de sección no disponible; sin oferta comercial)
 - `normas.html`
 - `juego-responsable.html`
 - `legal.html`
@@ -47,3 +47,25 @@ La URL del CSV puede configurarse con `SIGMABET_REGISTRY_CSV_URL`. Si el hosting
 ## Publicacion
 
 Repositorio preparado para publicar desde la cuenta `sigmabet-es`.
+
+## Calendario automático gratuito
+
+LaLiga se sincroniza desde football-data.org con una base SQLite privada y una copia pública sin claves. Consulta [configuración y activación](docs/football-data.md). El workflow requiere el secreto `FOOTBALL_DATA_TOKEN`; la actualización de la web publicada depende del despliegue del proyecto.
+
+## Privacidad y publicación del proyecto gratuito
+
+- El registro público conserva su respaldo en memoria de la página, sin caché persistente en `localStorage`. La nueva versión elimina las antiguas claves `sigmabet:registry:*` y `sigmabet:home:*`; no toca borradores ni sesiones de administración.
+- Los borradores de Señal Sigma y del material gráfico se conservan en `admin/senal-sigma.html` y `admin/material-grafico.html`, bajo la protección de la Edge Function. No publicar copias comerciales fuera de `/admin/`.
+- Netlify genera `dist/` con `node tools/build-netlify.mjs`. Publica solo ese directorio. El Laboratorio, el Buscador y sus capturas quedan en local. El histórico íntegro que usa el analizador privado se sirve bajo `/admin/data/`. Comprobar en el despliegue que se aplica `netlify.toml` y que las rutas privadas no entregan sus archivos sin sesión. Un servidor estático local no reproduce esta protección. No publicar la raíz del repositorio desde otro alojamiento estático.
+
+Pendiente de verificación por el titular antes de dar por cerrada la revisión legal:
+
+1. Confirmar el nombre y apellidos o razón social del responsable y añadirlos a `legal.html` y `privacidad.html`. La marca y el correo no sustituyen esa identificación. No se han supuesto un NIF ni un domicilio.
+2. Comprobar en la cuenta real de Netlify los registros de acceso, sus plazos de conservación, los ajustes de Identity, el acuerdo de tratamiento y las garantías de transferencias internacionales. Actualizar la política con esos datos verificados. Hacer lo mismo con el proveedor de correo cuando corresponda.
+3. Revisar en Google Sheets qué pestañas están publicadas. El registro necesita únicamente una hoja con resultados destinados al público, sin datos personales ni borradores. La pestaña de Señal Sigma debe permanecer privada si contiene material interno. Verificar en producción las solicitudes y el almacenamiento del navegador, incluidas las funciones activadas desde el panel del alojamiento. Si se activa analítica o seguimiento no necesario, bloquearlo hasta obtener el consentimiento aplicable.
+4. Revisar los permisos y licencias de los datos, escudos e imágenes de terceros; la atribución no sustituye una licencia.
+5. Si se añaden ingresos, afiliación, publicidad de operadores o pagos, revisar de nuevo las obligaciones antes de activarlos. La revisión actual parte de un proyecto gratuito sin ingresos y no certifica la ausencia de sanciones.
+
+## Laboratorio estadístico /analisis
+
+Incluye motor original v0.1 y nueva v0.2 experimental, con dos temporadas, pesos configurables, convergencia y comparación temporal de 1X2/goles/ambos marcan. Véase [documentación de la versión experimental](docs/analisis-v02.md). Sigma sigue desactivado por falta de incertidumbre evaluada.

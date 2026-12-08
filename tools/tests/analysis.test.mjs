@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fit,predict,value,validate,evaluate,removeMargin,csv} from '../../analisis/engine.mjs';
+const data=Array.from({length:240},(_,i)=>({id:'m'+i,competitionId:'laliga',seasonId:'test',startDate:new Date(Date.UTC(2023,0,1+i)).toISOString(),homeTeamId:'t'+i%6,awayTeamId:'t'+(i+1)%6,status:'finalizado',score:{home:i%4,away:(i*7)%3},source:'synthetic-test'}));
+test('coherent probabilities and related markets',()=>{const m=fit(data,'2024-01-01T00:00:00Z'),p=predict(m,data[0]);const get=id=>p.markets.find(m=>m.id===id).p;assert.ok(Math.abs(get('1')+get('X')+get('2')-1)<1e-12);assert.ok(Math.abs(get('1X')-get('1')-get('X'))<1e-12);assert.ok(Math.abs(get('btts')+get('no-btts')-1)<1e-12);assert.ok(get('over0.5')>=get('over1.5'));assert.ok(Math.abs(p.goals.reduce((s,g)=>s+g.p,0)-1)<1e-12);for(const x of p.markets)assert.ok(x.p>=0&&x.p<=1);});
+test('training does not see future or unavailable records',()=>{const cutoff=data[100].startDate;const m=fit(data,cutoff);assert.equal(m.n,100);assert.ok(!m.trainingIds.includes(data[100].id));const extra={...data[0],id:'late',availableAt:'2030-01-01T00:00:00Z'};assert.equal(fit([...data,extra],cutoff).n,100);});
+test('Sigma unavailable; costs and margin explicit',()=>{assert.ok(Math.abs(value(.6,2).ev-.2)<1e-12);assert.equal(value(.6,2).sigma,null);assert.ok(value(.6,2,.1).ev<value(.6,2).ev);assert.throws(()=>value(.5,1));const m=removeMargin([2,3,4]);assert.ok(Math.abs(m.p.reduce((s,p)=>s+p,0)-1)<1e-12);});
+test('reject duplicates missing goals and timezone',()=>{assert.equal(validate([data[0],data[0]]).issues.length,1);assert.equal(validate([{...data[0],score:{home:null,away:0}}]).accepted.length,0);assert.equal(validate([{...data[0],startDate:'2023-01-01'}]).accepted.length,0);});
+test('walk forward records never include training fixtures',()=>{const report=evaluate(data);assert.ok(report.n>0);assert.ok(Number.isFinite(report.model.logLoss));for(const r of report.records)assert.ok(Date.parse(data.find(x=>x.id===r.id).startDate)>=Date.parse(r.cutoff));});
+test('CSV handles quoted commas and embedded newlines',()=>{assert.deepEqual(csv('id,source\n1,"a,b"\n2,"two\nlines"'),[{id:'1',source:'a,b'},{id:'2',source:'two\nlines'}]);});
+
+test('existing calendar status is explicitly normalized',()=>{const q=validate([{...data[0],status:'proximo',score:null}]);assert.equal(q.accepted[0].status,'programado');});
