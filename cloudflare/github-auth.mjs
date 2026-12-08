@@ -9,7 +9,10 @@ const cookie = (name, value, maxAge) => `${name}=${value}; Path=/admin; Secure; 
 const getCookie = (request, name) => (request.headers.get('Cookie') ?? '').split(';')
   .map((part) => part.trim()).find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1);
 const configured = (env) => env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && /^[\w-]+$/.test(env.GITHUB_ADMIN_LOGIN ?? '');
-const failure = () => new Response('No se pudo iniciar sesión. Vuelve al panel de administración e inténtalo de nuevo.', { status: 403, headers });
+const failure = (reason = 'acceso') => new Response(
+  `No se pudo iniciar sesión. Vuelve al panel de administración e inténtalo de nuevo. Referencia: ${reason}.`,
+  { status: 403, headers },
+);
 const redirect = (location, cookies = []) => {
   const response = new Response(null, { status: 303, headers: { ...headers, Location: location } });
   for (const value of cookies) response.headers.append('Set-Cookie', value);
@@ -61,7 +64,7 @@ export async function githubAuth(request, env, path) {
     if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin) return failure();
     return redirect(root, [cookie('sigma_github', '', 0)]);
   }
-  if (request.method !== 'GET' || !configured(env)) return failure();
+  if (request.method !== 'GET' || !configured(env)) return failure('configuración');
 
   if (path === '/admin/auth/login' || path === '/admin/auth/decap') {
     const mode = path.endsWith('/decap') ? 'decap' : 'login';
@@ -82,7 +85,7 @@ export async function githubAuth(request, env, path) {
   const [state, verifier, mode] = (getCookie(request, 'sigma_oauth') ?? '').split('.');
   const code = url.searchParams.get('code');
   if (!state || state !== url.searchParams.get('state') || !verifier || !code ||
-      !['login', 'decap'].includes(mode)) return failure();
+      !['login', 'decap'].includes(mode)) return failure('inicio-caducado');
 
   try {
     const exchange = await fetch('https://github.com/login/oauth/access_token', {
@@ -93,19 +96,25 @@ export async function githubAuth(request, env, path) {
         code, code_verifier: verifier, redirect_uri: url.origin + callback,
       }),
     });
-    const { access_token: token } = await exchange.json();
-    if (!exchange.ok || typeof token !== 'string') return failure();
+    const { access_token: token, error } = await exchange.json();
+    if (!exchange.ok || typeof token !== 'string') {
+      if (error === 'incorrect_client_credentials') return failure('credenciales-de-aplicación');
+      if (error === 'bad_verification_code') return failure('código-caducado');
+      if (error === 'redirect_uri_mismatch') return failure('url-de-retorno');
+      return failure('intercambio-github');
+    }
     const identity = await fetch('https://api.github.com/user', {
       redirect: 'error', signal: AbortSignal.timeout(8000),
       headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'SigmaBet' },
     });
     const { login } = await identity.json();
-    if (!identity.ok || login?.toLowerCase() !== env.GITHUB_ADMIN_LOGIN.toLowerCase()) return failure();
+    if (!identity.ok) return failure('perfil-github');
+    if (login?.toLowerCase() !== env.GITHUB_ADMIN_LOGIN.toLowerCase()) return failure('cuenta-no-autorizada');
 
     const expires = String(Math.floor(Date.now() / 1000) + lifetime);
     const cookies = [cookie('sigma_oauth', '', 0), cookie('sigma_github', `${expires}.${await signature(env.GITHUB_CLIENT_SECRET, expires)}`, lifetime)];
     return mode === 'decap' ? finishDecap(url.origin, token, cookies) : redirect(root, cookies);
   } catch {
-    return failure();
+    return failure('conexión-github');
   }
 }
