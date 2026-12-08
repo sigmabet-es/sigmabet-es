@@ -28,3 +28,40 @@
 }
 .dgoj-notice strong + span { margin-top: 4px; }
 .dgoj-notice span:last-child { text-decoration: underline; }
+
+.dgoj-dialog {
+  box-sizing: border-box;
+  width: 84vw;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: #000;
+}
+.dgoj-dialog::backdrop { background: rgb(0 0 0 / 72%); }
+.dgoj-dialog .dgoj-notice { width: 100%; margin: 0; }
+.dgoj-dialog .dgoj-notice a { min-height: 22svh; }
+.dgoj-controls {
+  display: grid;
+  padding: 12px;
+  gap: 10px;
+  justify-items: center;
+}
+.dgoj-controls progress { width: 100%; height: 8px; accent-color: #111; }
+.dgoj-controls button {
+  padding: 8px 18px;
+  border: 1px solid #111;
+  border-radius: 4px;
+  background: #111;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.dgoj-controls button:disabled { opacity: .55; cursor: default; }
+.dgoj-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
