@@ -1,0 +1,36 @@
+name: Desplegar SigmaBet en Cloudflare
+
+on:
+  push:
+    branches:
+      - codex/cloudflare-migration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sigmabet-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar registro y acceso privado
+        run: node --test tools/tests/cloudflare-worker.test.mjs tools/test-private-access.cjs tools/test-void-selections.cjs
+      - name: Desplegar Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: e1247a93f549292e9b0c57760da1e4a6
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Falta configurar el secreto CLOUDFLARE_API_TOKEN."
+            exit 1
+          fi
+          npx --yes wrangler@4 deploy
