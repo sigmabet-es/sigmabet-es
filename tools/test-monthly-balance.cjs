@@ -30,7 +30,8 @@ for(const link of ['https://t.me/SigmaBetES/123','https://t.me/c/123456/45','htt
 for(const link of ['https://evil.com/SigmaBetES/123','javascript:alert(1)','https://t.me/SigmaBetES','http://t.me/SigmaBetES/123','https://t.me.evil.com/canal/123','https://user:pass@t.me/canal/123'])assert.equal(telegram.telegramLink(link),null);
 const many=Array.from({length:100},(_,i)=>({...oct.bets[0],partido:`Equipo ${i} vs Rival`,apuesta:'Selección detallada '.repeat(15)}));
 const large={...oct,bets:many,settled:100};
-const parts=telegram.messages(large);assert(parts.length>1);assert(parts.every(part=>part.length<=4096));for(let i=0;i<100;i++)assert(parts.some(part=>part.includes(`Equipo ${i} vs Rival`)));
+const parts=telegram.messages(large);assert(parts.length>1);assert(parts.every(part=>part.length<=4096));
+assert(parts.every(part=>part.endsWith('La ludopatía es un riesgo del juego.\nSolo para mayores de 18 años.\nhttps://www.juegoseguro.es/')));for(let i=0;i<100;i++)assert(parts.some(part=>part.includes(`Equipo ${i} vs Rival`)));
 const long=telegram.messages({...oct,bets:[{...oct.bets[0],apuesta:'Selección '.repeat(2000)}],settled:1});assert(long.length>1);assert(long.every(part=>part.length<=4096));
 console.log('Telegram: resultados y enlaces correctos, pendientes excluidas, enlaces ajenos rechazados y resúmenes largos divididos sin perder apuestas.');
 (async()=>{
@@ -45,6 +46,6 @@ console.log('Telegram: resultados y enlaces correctos, pendientes excluidas, enl
   assert.equal(clips.length,2);
   assert.equal(clips[0].y+clips[0].h,clips[1].y,'Ambos recortes deben coincidir exactamente en el cero.');
  }
- assert(!drawn.some(text=>text.includes('PROVISIONAL')));assert(drawn.includes('ACIERTO'));assert(drawn.includes('33,3 %'));assert(drawn.includes('+18 · Juego responsable'));assert(drawn.includes('-0,68 u'));assert(drawn.includes('0,00 u'));assert(drawn.includes('+14,50 u'));assert(drawn.some(text=>text.includes('pendientes excluidas')));
+ assert(!drawn.some(text=>text.includes('PROVISIONAL')));assert(drawn.includes('ACIERTO'));assert(drawn.includes('33,3 %'));assert(drawn.includes('La ludopatía es un riesgo del juego.'));assert(drawn.includes('Solo para mayores de 18 años · www.juegoseguro.es'));assert(drawn.includes('-0,68 u'));assert(drawn.includes('0,00 u'));assert(drawn.includes('+14,50 u'));assert(drawn.some(text=>text.includes('pendientes excluidas')));
  console.log('Balance mensual: meses y años aislados, pendientes excluidas, liquidaciones originales, nulos, duplicados, datos incompletos y PNG 1080 × 1080 correctos.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

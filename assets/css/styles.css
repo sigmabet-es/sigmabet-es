@@ -354,56 +354,6 @@ main {
   border-color: rgba(245, 245, 245, 0.18);
 }
 
-.telegram-mobile-bar {
-  position: fixed;
-  right: 14px;
-  bottom: 14px;
-  left: 14px;
-  z-index: 60;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 42px;
-  gap: 8px;
-  align-items: center;
-  border: 1px solid rgba(0, 255, 127, 0.24);
-  border-radius: 12px;
-  background: rgba(9, 9, 9, 0.92);
-  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.38);
-  padding: 8px;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(24px);
-  transition:
-    opacity 180ms ease,
-    transform 180ms ease;
-  backdrop-filter: blur(18px);
-}
-
-.telegram-mobile-bar.is-visible {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0);
-}
-
-.telegram-mobile-bar a,
-.telegram-mobile-bar button {
-  min-height: 42px;
-  border-radius: var(--radius);
-  font-weight: 850;
-}
-
-.telegram-mobile-bar a {
-  display: grid;
-  place-items: center;
-  background: linear-gradient(180deg, #43ffa1 0%, var(--green) 100%);
-  color: #06130c;
-}
-
-.telegram-mobile-bar button {
-  border: 1px solid rgba(245, 245, 245, 0.1);
-  background: rgba(245, 245, 245, 0.04);
-  color: var(--text);
-}
-
 .button-gold {
   border-color: rgba(215, 179, 84, 0.5);
   background: linear-gradient(180deg, #e3c36f 0%, var(--gold) 100%);
@@ -7955,10 +7905,6 @@ body:not(.has-active-signal) .signal-home-status > span {
   background: rgba(215, 179, 84, 0.055);
 }
 
-.has-telegram-mobile-bar {
-  padding-bottom: 76px;
-}
-
 @media (min-width: 921px) {
   .hero {
     min-height: min(820px, calc(100svh - 82px));
@@ -8301,23 +8247,6 @@ body:not(.has-active-signal) .signal-home-status > span {
     line-height: 1.4;
   }
 
-  .telegram-mobile-bar {
-    right: 10px;
-    bottom: 10px;
-    left: 10px;
-    grid-template-columns: minmax(0, 1fr) 44px;
-    border-radius: 14px;
-    padding: 7px;
-  }
-
-  .telegram-mobile-bar a,
-  .telegram-mobile-bar button {
-    min-height: 46px;
-  }
-
-  .telegram-mobile-bar a {
-    font-size: 16px;
-  }
 }
 
 @media (max-width: 520px) {
@@ -15044,5 +14973,3 @@ nav[aria-label="Footer"] a[href="/partidos/"] {
 .legal-copy li { margin-block: .65rem; line-height: 1.7; }
 .hero-risk-note { margin-top: 1rem; max-width: 54ch; color: var(--muted); font-size: .8rem; line-height: 1.6; }
 .hero-risk-note a { text-decoration: underline; text-underline-offset: 3px; }
-.telegram-mobile-bar .telegram-risk-note { grid-column: 1; grid-row: 2; color: var(--muted); font-size: .68rem; text-align: center; line-height: 1.4; }
-.telegram-mobile-bar > button { grid-column: 2; grid-row: 1 / 3; }

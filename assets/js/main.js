@@ -63,48 +63,6 @@ if (toggle && nav) {
   });
 }
 
-const telegramMobileBar = (() => {
-  if (!window.matchMedia("(max-width: 760px)").matches) return null;
-  try {
-    if (sessionStorage.getItem("sigmabetTelegramBarClosed") === "true") return null;
-  } catch { /* La barra funciona también sin almacenamiento disponible. */ }
-
-  const bar = document.createElement("div");
-  bar.className = "telegram-mobile-bar";
-  bar.setAttribute("data-telegram-mobile-bar", "");
-  bar.innerHTML = `
-    <a href="${TELEGRAM_URL}" target="_blank" rel="noreferrer">Ver pronósticos gratuitos</a>
-    <small class="telegram-risk-note">+18 · Apostar implica riesgo de pérdidas.</small>
-    <button type="button" aria-label="Cerrar Telegram">×</button>
-  `;
-  document.body.append(bar);
-
-  const show = () => {
-    if (!bar.classList.contains("is-visible")) {
-      bar.classList.add("is-visible");
-      document.body.classList.add("has-telegram-mobile-bar");
-    }
-  };
-  const close = () => {
-    try { sessionStorage.setItem("sigmabetTelegramBarClosed", "true"); } catch {}
-    document.body.classList.remove("has-telegram-mobile-bar");
-    bar.remove();
-    window.removeEventListener("scroll", onScroll);
-  };
-  let canShow = false;
-  const onScroll = () => {
-    if (canShow && window.scrollY > 640) show();
-  };
-
-  bar.querySelector("button")?.addEventListener("click", close);
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.setTimeout(() => {
-    canShow = true;
-    if (window.scrollY > 640) show();
-  }, 7000);
-  return bar;
-})();
-
 const signalFeed = document.querySelector("[data-signal-feed]");
 const signalNavLink = document.querySelector('.site-nav a[href="senal-sigma.html"]');
 

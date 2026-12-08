@@ -45,11 +45,15 @@ try {
     const privacy = join(staging, 'privacidad.html');
     const privacyHtml = await readFile(privacy, 'utf8');
     await writeFile(privacy, privacyHtml
-      .replaceAll('Netlify Identity', 'GitHub OAuth')
-      .replaceAll('Netlify', 'Cloudflare')
+      .replace('proveedor de alojamiento, Netlify,', 'proveedor de alojamiento, Cloudflare,')
+      .replace(/<p>El área de administración utiliza Netlify Identity.*?<\/p>/,
+        '<p>Al acceder al área privada mediante GitHub OAuth, SigmaBet consulta el nombre de usuario de GitHub para comprobar que la cuenta está autorizada y crea una sesión temporal. Al abrir el editor Decap CMS, este utiliza el token de GitHub para acceder al repositorio autorizado. La finalidad es proteger el acceso y gestionar las publicaciones, sobre la base del interés legítimo en mantener la seguridad del proyecto. La autorización se mantiene mientras la cuenta tenga asignadas tareas de administración.</p>')
+      .replace('Netlify para alojamiento y autenticación', 'Cloudflare para alojamiento y seguridad y GitHub para autenticación y edición en el repositorio')
       .replace('https://www.netlify.com/privacy/', 'https://www.cloudflare.com/privacypolicy/')
+      .replace('>Netlify</a> y', '>Cloudflare</a>, <a href="https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noreferrer">GitHub</a> y')
+      .replace('La conexión con Google transmite la dirección IP y datos técnicos del navegador para entregar esos recursos.', 'La conexión con Google transmite la dirección IP y datos técnicos del navegador para entregar esos recursos. El editor Decap CMS carga su código desde jsDelivr al abrirlo, lo que comunica al proveedor la dirección IP y los datos técnicos de la conexión.')
       .replace(/<li><strong>Sesión de administración:<\/strong>.*?<\/li>/,
-        '<li><strong>Sesión de administración:</strong> El área privada utiliza una cookie técnica para mantener la sesión de GitHub durante un máximo de una hora. Puedes finalizar la sesión desde el área de administración.</li>'));
+        '<li><strong>Inicio de sesión y administración:</strong> Las cookies técnicas <code>sigma_oauth</code> (hasta 10 minutos) y <code>sigma_github</code> (hasta una hora) permiten verificar el retorno desde GitHub y mantener la sesión de SigmaBet, respectivamente. Se limitan a las rutas de administración. Al cerrar sesión en SigmaBet se elimina <code>sigma_github</code>.</li>'));
   }
 
   await rm('dist', { recursive: true, force: true });

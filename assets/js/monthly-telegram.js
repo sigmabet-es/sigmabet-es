@@ -27,7 +27,8 @@
       const link=telegramLink(links.get(key(row))||'');
       return [`${index+1}. ${date} · ${clean(row.partido)||'Apuesta'}`,clean(row.apuesta),`${labels[state]} · ${art.signed(profit)} u`,details,link?`Ver apuesta: ${link}`:''].filter(Boolean).join('\n');
     });
-    const footer='Registro completo: https://sigmabet.es/registro.html\n+18 · No hay apuestas seguras. Los resultados pasados no garantizan resultados futuros.';
+    const footer='Registro completo: https://sigmabet.es/registro.html\nLos resultados pasados no garantizan resultados futuros.';
+    const riskNotice='La ludopatía es un riesgo del juego.\nSolo para mayores de 18 años.\nhttps://www.juegoseguro.es/';
     // Margen para títulos de continuación y recuentos, sin cortar un enlace.
     const limit=3700,parts=[];let current=intro;
     for(const block of [...blocks,footer]){
@@ -38,7 +39,10 @@
       for(const chunk of chunks){if(current.length+chunk.length+2>limit){parts.push(current);current=chunk;}else current+='\n\n'+chunk;}
     }
     if(current)parts.push(current);
-    return parts.map((part,index)=>parts.length>1?`${index?title+'\n':''}Parte ${index+1}/${parts.length}\n\n${part}`:part);
+    return parts.map((part,index)=>{
+      const heading=parts.length>1?`${index?title+'\n':''}Parte ${index+1}/${parts.length}\n\n`:'';
+      return `${heading}${part}\n\n${riskNotice}`;
+    });
   };
   window.SigmaMonthlyTelegramText={key,telegramLink,messages};
   const root=document.querySelector('[data-telegram-summary]');if(!root)return;
