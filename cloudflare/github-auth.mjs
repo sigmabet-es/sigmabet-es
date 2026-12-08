@@ -87,15 +87,21 @@ export async function githubAuth(request, env, path) {
   if (!state || state !== url.searchParams.get('state') || !verifier || !code ||
       !['login', 'decap'].includes(mode)) return failure('inicio-caducado');
 
+  let stage = 'intercambio-github';
   try {
     const exchange = await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'SigmaBet',
+      },
       body: new URLSearchParams({
         client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET,
         code, code_verifier: verifier, redirect_uri: url.origin + callback,
-      }),
+      }).toString(),
     });
+    stage = `respuesta-github-${exchange.status}`;
     const { access_token: token, error } = await exchange.json();
     if (!exchange.ok || typeof token !== 'string') {
       if (error === 'incorrect_client_credentials') return failure('credenciales-de-aplicación');
@@ -103,6 +109,7 @@ export async function githubAuth(request, env, path) {
       if (error === 'redirect_uri_mismatch') return failure('url-de-retorno');
       return failure('intercambio-github');
     }
+    stage = 'perfil-github';
     const identity = await fetch('https://api.github.com/user', {
       redirect: 'error', signal: AbortSignal.timeout(8000),
       headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'SigmaBet' },
@@ -111,10 +118,11 @@ export async function githubAuth(request, env, path) {
     if (!identity.ok) return failure('perfil-github');
     if (login?.toLowerCase() !== env.GITHUB_ADMIN_LOGIN.toLowerCase()) return failure('cuenta-no-autorizada');
 
+    stage = 'sesión-local';
     const expires = String(Math.floor(Date.now() / 1000) + lifetime);
     const cookies = [cookie('sigma_oauth', '', 0), cookie('sigma_github', `${expires}.${await signature(env.GITHUB_CLIENT_SECRET, expires)}`, lifetime)];
     return mode === 'decap' ? finishDecap(url.origin, token, cookies) : redirect(root, cookies);
   } catch {
-    return failure('conexión-github');
+    return failure(stage);
   }
 }
