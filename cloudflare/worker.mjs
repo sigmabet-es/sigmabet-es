@@ -1,3 +1,4 @@
+export { DgojRotation } from './dgoj-rotation.mjs';
 import registry from '../api/registro.js';
 import { githubAuth, hasGitHubSession } from './github-auth.mjs';
 
@@ -40,6 +41,20 @@ export default {
       }
       if (!signedIn) {
         return new Response('Acceso reservado a administradores.', { status: 403, headers: privateHeaders });
+      }
+      if (normalized === '/admin/dgoj-assignment') {
+        if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin) {
+          return new Response('Petición no permitida.', { status: 403, headers: privateHeaders });
+        }
+        try {
+          const body = await request.text();
+          if (body.length > 200) return new Response(null, { status: 413, headers: privateHeaders });
+          const payload = JSON.parse(body);
+          const rotation = env.DGOJ_ROTATION.get(env.DGOJ_ROTATION.idFromName('sigmabet'));
+          return await rotation.fetch('https://rotation.internal/', { method: 'POST', body: JSON.stringify(payload) });
+        } catch {
+          return new Response('Rotación no disponible.', { status: 503, headers: privateHeaders });
+        }
       }
       const response = await env.ASSETS.fetch(request);
       const headers = new Headers(response.headers);

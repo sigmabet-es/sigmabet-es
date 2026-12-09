@@ -69,8 +69,6 @@
     write(monthNote,66,914,15,500,MUTED);
     ctx.fillStyle='#34453b';ctx.fillRect(64,956,952,1);
     write('sigmabet.es',66,983,23,750);
-    write('La ludopatía es un riesgo del juego.',1014,979,16,650,WHITE,'right');
-    write('Solo para mayores de 18 años · www.juegoseguro.es',1014,1000,15,650,WHITE,'right');
     write('No hay apuestas seguras. Los resultados pasados no garantizan resultados futuros.',66,1031,14,500,MUTED);
     return canvas;
   };

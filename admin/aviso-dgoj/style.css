@@ -4,8 +4,7 @@
   margin-bottom: 8px;
   font-weight: 700;
 }
-.dgoj-tool input,
-.dgoj-tool select {
+.dgoj-tool input {
   box-sizing: border-box;
   width: 100%;
   max-width: 38rem;

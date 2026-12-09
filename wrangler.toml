@@ -11,3 +11,11 @@ command = "node tools/build-netlify.mjs --cloudflare"
 directory = "./dist"
 binding = "ASSETS"
 run_worker_first = true
+
+[[durable_objects.bindings]]
+name = "DGOJ_ROTATION"
+class_name = "DgojRotation"
+
+[[migrations]]
+tag = "dgoj-rotation-v1"
+new_sqlite_classes = ["DgojRotation"]

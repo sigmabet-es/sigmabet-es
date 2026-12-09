@@ -7,6 +7,7 @@
   const preview = root.querySelector('[data-export-preview]');
   const download = root.querySelector('[data-download-pick]');
   let rows = [], canvas = null, revision = 0;
+  const dgoj = import('/assets/js/dgoj-art.mjs');
   const parseCsv = window.SigmaPendingFeed.parseCsv;
   const render = async () => {
     const current = ++revision;
@@ -16,7 +17,10 @@
     payload.result = 'Pendiente'; payload.profit = '';
     payload.selections = payload.pick.split(/\r?\n+|\s+\+\s+/).map(text => ({text: text.trim(), status: 'Pendiente'})).filter(item => item.text);
     try {
-      const next = await shareCanvasHelpers.drawPickCard(payload);
+      const raw = await shareCanvasHelpers.drawPickCard(payload);
+      if (current !== revision) return;
+      const { composeNotice, publicationId } = await dgoj;
+      const next = await composeNotice(raw, await publicationId('apuesta', payload), { keepFormat: true });
       if (current !== revision) return;
       canvas = next; preview.replaceChildren(canvas); download.disabled = false;
       status.textContent = 'Vista previa lista para descargar.';
@@ -47,15 +51,17 @@
   });
   download.addEventListener('click', async () => {
     if (!canvas) return;
+    const target = canvas;
     download.disabled = true;
     try {
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      await (await dgoj).finalizeNotice(target);
+      const blob = await new Promise(resolve => target.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('PNG vacío');
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a'); link.href = url; link.download = `sigmabet-pendiente-${Date.now()}.png`;
       document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
       status.textContent = 'PNG descargado.';
-    } catch { status.textContent = 'No se pudo descargar. Vuelve a intentarlo.'; }
+    } catch { status.textContent = 'No se pudo descargar con el aviso DGOJ. Vuelve a intentarlo.'; }
     finally { download.disabled = !canvas; }
   });
   fetch(root.dataset.sheetUrl, {cache: 'no-store'}).then(response => {

@@ -4,6 +4,7 @@
   const $ = selector => root.querySelector(selector);
   const editors = $('[data-pick-editors]'), preview = $('[data-art-preview]');
   const download = $('[data-download-art]'), status = $('[data-art-status]');
+  const dgoj = import('/assets/js/dgoj-art.mjs');
   const storageKey = 'sigmabet:daily-studio:v1';
   const fields = ['competition', 'match', 'pick', 'time', 'odd', 'valorSigma', 'stake'];
   const blank = () => Object.fromEntries(fields.map(key => [key, '']));
@@ -47,14 +48,23 @@
     const ready = nonempty.filter(row => row.match.trim() && row.pick.trim());
     try {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(state.settings.date)) throw new Error('Elige la fecha de la publicación.');
-      const next = await window.SigmaDailyArt.render(state.settings, ready);
+      if (!ready.length || ready.length !== nonempty.length) {
+        pages = []; pageIndex = 0; preview.replaceChildren(); showPage();
+        status.textContent = ready.length ? 'Completa el encuentro y la recomendación de cada apuesta antes de descargar.' : 'Añade un encuentro y su recomendación para descargar.';
+        return;
+      }
+      const settings = { ...state.settings };
+      const picks = ready.map(row => ({ ...row }));
+      const raw = await window.SigmaDailyArt.render(settings, picks);
+      if (revision !== version) return;
+      const { composePages, publicationId } = await dgoj;
+      const id = await publicationId('recomendaciones', [settings.date, picks]);
+      const next = await composePages(raw, id);
       if (revision !== version) return;
       pages = next; pageIndex = Math.min(pageIndex, pages.length - 1); showPage();
-      const [width, height] = window.SigmaDailyArt.formats[state.settings.format];
-      $('[data-art-size]').textContent = `${width} × ${height} px`;
-      if (ready.length !== nonempty.length) status.textContent = 'Completa el encuentro y la recomendación de cada apuesta antes de descargar.';
-      else if (!ready.length) status.textContent = 'Añade un encuentro y su recomendación para descargar.';
-      else { status.textContent = `${ready.length} ${ready.length === 1 ? 'recomendación' : 'recomendaciones'} · ${pages.length} ${pages.length === 1 ? 'imagen lista' : 'imágenes listas'}.`; download.disabled = false; }
+      $('[data-art-size]').textContent = `${next[0].width} × ${next[0].height} px`;
+      status.textContent = `${ready.length} ${ready.length === 1 ? 'recomendación' : 'recomendaciones'} · ${pages.length} ${pages.length === 1 ? 'imagen lista' : 'imágenes listas'}.`;
+      download.disabled = false;
     } catch (error) { if (revision === version) status.textContent = error.message || 'No se pudo generar la vista previa.'; }
   };
   const update = () => { version++; download.disabled = true; clearTimeout(timer); save(); timer = setTimeout(render, 180); };
@@ -119,6 +129,8 @@
     const canvas = pages[pageIndex]; if (!canvas || download.disabled) return;
     const stamp = version, selectedPage = pageIndex; download.disabled = true;
     try {
+      const { finalizeNotice } = await dgoj;
+      await finalizeNotice(canvas, pages.filter(page => page !== canvas));
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('No se pudo generar el PNG.');
       const url = URL.createObjectURL(blob);const link = document.createElement('a');

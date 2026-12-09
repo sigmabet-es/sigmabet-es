@@ -121,8 +121,6 @@
     ctx.beginPath();ctx.moveTo(64,footer);ctx.lineTo(1016,footer);ctx.strokeStyle='#FFFFFF1A';ctx.stroke();
     write(ctx,'Más datos. Menos fe.',64,footer+24,22,650);
     write(ctx,'@SigmaBetES · sigmabet.es',1016,footer+26,18,650,GREEN,'right');
-    write(ctx,'La ludopatía es un riesgo del juego.',64,footer+60,16,650);
-    write(ctx,'Solo para mayores de 18 años · www.juegoseguro.es',64,footer+83,15,650);
     if(layout.pages.length>1)write(ctx,`${pageIndex+1} / ${layout.pages.length}`,1016,footer+65,14,650,MUTED,'right');
   };
   const render = async (settings, picks) => {

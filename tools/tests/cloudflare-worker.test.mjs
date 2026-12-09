@@ -52,3 +52,51 @@ test('Cloudflare protects private files and signs in only the configured GitHub 
   const logout = await hit('/admin/auth/logout', { method: 'POST', headers: { Origin: origin } });
   assert.match(logout.headers.get('Set-Cookie'), /Max-Age=0/);
 });
+
+test('DGOJ rotation shares one persistent sequence and only commits a publication once', async () => {
+  const values = new Map();
+  let queue = Promise.resolve();
+  const storage = {
+    transaction(callback) {
+      const current = queue.then(() => callback({ get: key => values.get(key), put: (key, value) => values.set(key, value) }));
+      queue = current.catch(() => {});
+      return current;
+    },
+  };
+  const { DgojRotation } = await import('../../cloudflare/dgoj-rotation.mjs');
+  let rotation = new DgojRotation({ storage });
+  const request = async (id, commit) => {
+    const response = await rotation.fetch(new Request('https://rotation.internal/', {
+      method: 'POST', body: JSON.stringify({ id: id.repeat(64), commit }),
+    }));
+    return (await response.json()).index;
+  };
+
+  assert.equal(await request('a', false), 0);
+  assert.equal(await request('b', false), 0);
+  assert.deepEqual(await Promise.all([request('a', true), request('a', true), request('b', true)]), [0, 0, 1]);
+  rotation = new DgojRotation({ storage });
+  assert.equal(await request('c', false), 2);
+  assert.equal(await request('c', true), 2);
+  assert.equal(await request('d', true), 0);
+  assert.equal(await request('b', true), 1);
+});
+
+test('DGOJ band occupies exactly one fifth of every final image', async (t) => {
+  const { composeNotice } = await import('../../assets/js/dgoj-art.mjs');
+  for (const [width, height] of [[1080, 1080], [1080, 1920], [1320, 781], [300, 240], [12000, 19000]]) {
+    const rectangles = [];
+    const canvas = {
+      getContext: () => ({
+        fillRect: (...args) => rectangles.push(args),
+        drawImage() {},
+        fillText() {},
+        measureText(text) { return { width: text.length * Number.parseInt(this.font.split(' ')[1], 10) * .65 }; },
+      }),
+    };
+    await composeNotice({ width, height }, 'a'.repeat(64), { canvas, index: 0 });
+    assert.equal(canvas.height / 5, rectangles[1][3]);
+    assert.equal(canvas.width, rectangles[1][2]);
+    assert.equal(rectangles[2][0], 18);
+  }
+});

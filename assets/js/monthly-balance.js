@@ -2,6 +2,7 @@
   const root=document.querySelector('[data-monthly-studio]');if(!root)return;
   const $=selector=>root.querySelector(selector), data=window.SigmaMonthlyData, art=window.SigmaMonthlyArt;
   const year=$('[data-year]'),month=$('[data-month]'),download=$('[data-download]'),status=$('[data-art-status]'),feed=$('[data-feed-status]'),preview=$('[data-preview]');
+  const dgoj = import('/assets/js/dgoj-art.mjs');
   let rows=[],available=[],canvas=null,revision=0,loadRevision=0,stale=false;
   const currentMonth=()=>{
     const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Atlantic/Canary',year:'numeric',month:'2-digit'}).formatToParts(new Date());
@@ -24,7 +25,10 @@
       if(!summary.settled){clear('Este mes todavía no tiene apuestas cerradas.');return;}
       window.SigmaMonthlyTelegram?.update(summary,{provisional});
       status.textContent='Generando imagen…';
-      const next=await art.render(summary,{provisional});
+      const raw=await art.render(summary,{provisional});
+      if(version!==revision)return;
+      const {composeNotice,publicationId}=await dgoj;
+      const next=await composeNotice(raw,await publicationId('balance-mensual', summary),{keepFormat:true});
       if(version!==revision)return;
       canvas=next;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`Balance de ${art.monthLabel(summary.month)}: ${art.signed(summary.balance)} unidades. ${summary.wins} ganadas, ${summary.losses} perdidas y ${summary.voids} anuladas.`);
       preview.replaceChildren(canvas);download.disabled=false;status.textContent=provisional?'Imagen lista · Balance provisional.':'Imagen lista para descargar.';
@@ -74,6 +78,7 @@
   download.addEventListener('click',async()=>{
     if(!canvas)return;const target=canvas,selectedMonth=month.value;download.disabled=true;
     try{
+      await (await dgoj).finalizeNotice(target);
       const blob=await new Promise(resolve=>target.toBlob(resolve,'image/png'));if(!blob)throw new Error('PNG vacío');
       const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`sigmabet-balance-${selectedMonth}.png`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
       if(canvas===target)status.textContent='Imagen descargada.';

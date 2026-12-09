@@ -1,26 +1,15 @@
-import { messages, renderNotice } from './render.mjs';
+import { composeNotice, finalizeNotice, publicationId } from '/assets/js/dgoj-art.mjs';
 
 const file = document.querySelector('#file');
-const warning = document.querySelector('#warning');
 const status = document.querySelector('#status');
-const canvas = document.querySelector('#preview');
+let canvas = document.querySelector('#preview');
 const download = document.querySelector('#download');
-let image;
 let filename;
 let selection = 0;
-for (const message of messages) warning.add(new Option(message, message));
-
-function preview() {
-  renderNotice(canvas, image, warning.value);
-  canvas.hidden = false;
-  download.disabled = false;
-  status.textContent = `Vista previa lista · ${canvas.width} × ${canvas.height} px`;
-}
 
 file.addEventListener('change', async () => {
   const version = ++selection;
   const selected = file.files[0];
-  image = undefined;
   canvas.hidden = true;
   download.disabled = true;
   if (!selected) {
@@ -34,21 +23,38 @@ file.addEventListener('change', async () => {
     next.src = url;
     await next.decode();
     if (version !== selection) return;
-    image = next;
+    const id = await publicationId('captura', await selected.arrayBuffer());
+    const rendered = await composeNotice(next, id);
+    if (version !== selection) return;
+    rendered.id = canvas.id;
+    rendered.setAttribute('aria-label', canvas.getAttribute('aria-label'));
+    canvas.replaceWith(rendered);
+    canvas = rendered;
     filename = selected.name.replace(/\.[^.]+$/, '') || 'sigmabet';
-    warning.selectedIndex = Math.floor(Math.random() * messages.length);
-    preview();
-  } catch {
-    if (version === selection) status.textContent = 'No se pudo abrir la imagen. Prueba con un PNG, JPG o WebP.';
+    download.disabled = false;
+    status.textContent = `Vista previa lista · ${canvas.width} × ${canvas.height} px`;
+  } catch (error) {
+    if (version === selection) status.textContent = error instanceof DOMException ? 'No se pudo abrir la imagen. Prueba con un PNG, JPG o WebP.' : (error.message || 'No se pudo preparar la imagen.');
   } finally {
     URL.revokeObjectURL(url);
   }
 });
 
-warning.addEventListener('change', () => { if (image) preview(); });
-download.addEventListener('click', () => {
+download.addEventListener('click', async () => {
+  const target = canvas;
+  const version = selection;
+  download.disabled = true;
+  try {
+    await finalizeNotice(target);
+  } catch (error) {
+    if (version === selection) { status.textContent = error.message; download.disabled = false; }
+    return;
+  }
+  if (version !== selection) return;
   const name = `${filename}-aviso-dgoj.png`;
-  canvas.toBlob((blob) => {
+  target.toBlob((blob) => {
+    if (version !== selection) return;
+    download.disabled = false;
     if (!blob) {
       status.textContent = 'No se pudo descargar el PNG. Vuelve a intentarlo.';
       return;

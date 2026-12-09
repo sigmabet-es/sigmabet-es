@@ -2535,7 +2535,6 @@ const shareCanvasHelpers = (() => {
     write("REGISTRO PÚBLICO · sigmabet.es", 104, footerTop - 42, 14, 550, "#7D8983");
     write("Más datos. Menos fe.", 104, footerTop + 26, 19, 650, "#CBCFCB");
     write("@SigmaBetES", 976, footerTop + 24, 22, 700, green, "right");
-    write("+18 · Juego responsable · No hay apuestas seguras", 104, footerTop + 59, 13, 500, "#858B87");
     return canvas;
   };
 
@@ -2638,7 +2637,11 @@ document.addEventListener("click", async (event) => {
 
   try {
     const payload = JSON.parse(target.dataset.shareCard || "{}");
-    const canvas = await shareCanvasHelpers.drawPickCard(payload);
+    const raw = await shareCanvasHelpers.drawPickCard(payload);
+    const { composeNotice, finalizeNotice, publicationId } = await import("/assets/js/dgoj-art.mjs");
+    const id = await publicationId("apuesta", payload);
+    const canvas = await composeNotice(raw, id, { publicShare: true, keepFormat: true });
+    await finalizeNotice(canvas, [], { publicShare: true });
     await shareCanvasHelpers.shareCanvas(canvas, "sigmabet-apuesta.png");
   } catch (error) {
     target.classList.add("has-error");
@@ -2655,10 +2658,11 @@ if (shareRangeTool) {
   const fromTarget = shareRangeTool.querySelector("[data-share-from]");
   const toTarget = shareRangeTool.querySelector("[data-share-to]");
   const buildTarget = shareRangeTool.querySelector("[data-share-build]");
-  const canvasTarget = shareRangeTool.querySelector("[data-share-canvas]");
+  let canvasTarget = shareRangeTool.querySelector("[data-share-canvas]");
   const shareTarget = shareRangeTool.querySelector("[data-share-summary]");
   let rows = [];
-  let summaryPayload = null;
+  let summaryCanvas = null;
+  let summaryRevision = 0;
 
   const normalizeRange = (value) =>
     String(value || "")
@@ -2753,6 +2757,9 @@ if (shareRangeTool) {
   };
 
   const buildShareRangeImage = async () => {
+    const revision = ++summaryRevision;
+    summaryCanvas = null;
+    shareTarget.disabled = true;
     if (!rows.length) await loadShareRows();
 
     const from = fromTarget?.value ? new Date(`${fromTarget.value}T00:00:00`) : null;
@@ -2770,7 +2777,7 @@ if (shareRangeTool) {
     const hitRate = filtered.length ? (wins / filtered.length) * 100 : 0;
     const fromText = from ? from.toLocaleDateString("es-ES") : "inicio";
     const toText = to ? to.toLocaleDateString("es-ES") : "hoy";
-    summaryPayload = {
+    const summaryPayload = {
       period: `${fromText} - ${toText}`,
       total: filtered.length,
       wins,
@@ -2778,10 +2785,20 @@ if (shareRangeTool) {
       hitRate,
       yieldValue,
     };
-    if (canvasTarget) await shareCanvasHelpers.drawSummaryCard(summaryPayload, canvasTarget);
-    if (shareTarget) {
-      shareTarget.disabled = false;
+    const raw = await shareCanvasHelpers.drawSummaryCard(summaryPayload);
+    const { composeNotice, publicationId } = await import("/assets/js/dgoj-art.mjs");
+    const id = await publicationId("resumen-por-fechas", summaryPayload);
+    const next = await composeNotice(raw, id, { keepFormat: true });
+    if (revision !== summaryRevision) return;
+    if (canvasTarget) {
+      next.className = canvasTarget.className;
+      next.setAttribute("aria-label", canvasTarget.getAttribute("aria-label"));
+      canvasTarget.replaceWith(next);
+      next.setAttribute("data-share-canvas", "");
+      canvasTarget = next;
     }
+    summaryCanvas = next;
+    shareTarget.disabled = false;
   };
 
   buildTarget?.addEventListener("click", () => {
@@ -2791,17 +2808,19 @@ if (shareRangeTool) {
   });
 
   shareTarget?.addEventListener("click", async () => {
-    if (!summaryPayload) return;
+    if (!summaryCanvas || shareTarget.disabled) return;
+    const target = summaryCanvas;
+    shareTarget.disabled = true;
     shareTarget.classList.add("is-working");
     try {
-      const canvas = await shareCanvasHelpers.drawSummaryCard(summaryPayload, canvasTarget);
-      await shareCanvasHelpers.shareCanvas(canvas, "sigmabet-balance.png");
+      const { finalizeNotice } = await import("/assets/js/dgoj-art.mjs");
+      await finalizeNotice(target);
+      await shareCanvasHelpers.shareCanvas(target, "sigmabet-balance.png");
+    } catch {
+      shareTarget.classList.add("has-error");
     } finally {
+      if (target === summaryCanvas) shareTarget.disabled = false;
       shareTarget.classList.remove("is-working");
     }
   });
-
-  if (canvasTarget) {
-    shareCanvasHelpers.drawSummaryCard({ period: "Semana", total: 0, wins: 0, profit: 0, hitRate: 0, yieldValue: 0 }, canvasTarget);
-  }
 }
