@@ -5,12 +5,12 @@ export const messages = [
 ];
 
 export function renderNotice(canvas, image, message) {
-  const scale = Math.min(1, 4096 / image.naturalWidth, 3400 / image.naturalHeight);
+  const scale = Math.min(1, 4096 / image.naturalWidth, 3200 / image.naturalHeight);
   const imageWidth = Math.max(1, Math.round(image.naturalWidth * scale));
   const imageHeight = Math.max(1, Math.round(image.naturalHeight * scale));
   const width = Math.max(720, imageWidth);
-  // The band must be at least 15% of the finished image, including the band itself.
-  const bandHeight = Math.max(120, Math.ceil(imageHeight * 15 / 85));
+  // The band must be at least 20% of the finished image, including the band itself.
+  const bandHeight = Math.max(120, Math.ceil(imageHeight * 20 / 80));
   canvas.width = width;
   canvas.height = imageHeight + bandHeight;
 
