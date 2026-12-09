@@ -1,4 +1,5 @@
 export { DgojRotation } from './dgoj-rotation.mjs';
+import { noticeHead } from '../assets/js/responsible-gaming.mjs';
 import registry from '../api/registro.js';
 import { githubAuth, hasGitHubSession } from './github-auth.mjs';
 
@@ -8,7 +9,7 @@ const privateHeaders = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
 };
 
-export default {
+const site = {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
@@ -27,6 +28,17 @@ export default {
       const target = normalized.startsWith('/material-grafico') ? '/admin/material-grafico.html' : '/admin/';
       return Response.redirect(new URL(target, url), 302);
     }
+    if (normalized === '/api/juego-seguro/aviso') {
+      if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin) {
+        return new Response(null, { status: 403, headers: privateHeaders });
+      }
+      try {
+        const rotation = env.DGOJ_ROTATION.get(env.DGOJ_ROTATION.idFromName('web:editorial'));
+        return await rotation.fetch('https://rotation.internal/web');
+      } catch {
+        return new Response(null, { status: 503, headers: privateHeaders });
+      }
+    }
     if (normalized === '/api/registro' || normalized === '/api/registro/') {
       if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
       return registry.getResponse(env.SIGMABET_REGISTRY_CSV_URL);
@@ -35,7 +47,7 @@ export default {
     if (normalized === '/admin' || normalized.startsWith('/admin/')) {
       const signedIn = await hasGitHubSession(request, env);
       if (!signedIn && (normalized === '/admin' || normalized === '/admin/' || normalized === '/admin/index.html')) {
-        return new Response('<!doctype html><meta charset="utf-8"><title>SigmaBet · Administración</title><link rel="stylesheet" href="/assets/css/private-access.css"><main class="private-shell"><h1>Administración de SigmaBet</h1><a class="primary" href="/admin/auth/login">Entrar con GitHub</a></main>', {
+        return new Response('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SigmaBet · Administración</title>' + noticeHead + '<link rel="stylesheet" href="/assets/css/private-access.css"><main class="private-shell"><h1>Administración de SigmaBet</h1><a class="primary" href="/admin/auth/login">Entrar con GitHub</a></main>', {
           headers: { ...privateHeaders, 'Content-Type': 'text/html; charset=utf-8' },
         });
       }
@@ -66,5 +78,15 @@ export default {
     const headers = new Headers(response.headers);
     for (const [name, value] of Object.entries(privateHeaders)) headers.set(name, value);
     return new Response(response.body, { status: response.status, headers });
+  },
+};
+
+export default {
+  async fetch(request, env) {
+    const response = await site.fetch(request, env);
+    if (!new URL(request.url).hostname.endsWith('.workers.dev')) return response;
+    const headers = new Headers(response.headers);
+    headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   },
 };

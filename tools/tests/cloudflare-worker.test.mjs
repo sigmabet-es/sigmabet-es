@@ -100,3 +100,51 @@ test('DGOJ band occupies exactly one fifth of every final image', async (t) => {
     assert.equal(rectangles[2][0], 18);
   }
 });
+
+test('Web notices rotate publicly without changing the existing private artwork sequence', async () => {
+  const values = new Map();
+  const storage = {
+    transaction: callback => callback({
+      get: key => values.get(key),
+      put: (key, value) => values.set(key, value),
+    }),
+  };
+  const { DgojRotation } = await import('../../cloudflare/dgoj-rotation.mjs');
+  const rotation = new DgojRotation({ storage });
+  const origin = 'https://sigmabet.example';
+  const env = {
+    DGOJ_ROTATION: {
+      idFromName: name => name,
+      get: (name) => {
+        assert.equal(name, 'web:editorial');
+        return { fetch: url => rotation.fetch(new Request(url)) };
+      },
+    },
+  };
+  const request = (method, caller = origin) => worker.fetch(new Request(origin + '/api/juego-seguro/aviso', {
+    method,
+    headers: { Origin: caller },
+  }), env);
+  assert.equal((await request('GET')).status, 403);
+  assert.equal((await request('POST', 'https://other.example')).status, 403);
+  for (const index of [0, 1, 2, 0]) {
+    const response = await request('POST');
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { index });
+  }
+  assert.equal(values.has('next'), false);
+});
+
+test('All official web notices meet the 20% area target at the requested viewport sizes', async () => {
+  const { gaming, warningSize } = await import('../../assets/js/responsible-gaming.mjs');
+  const sizes = [[320, 568], [360, 800], [375, 812], [390, 844], [430, 932], [768, 1024],
+    [1024, 768], [1366, 768], [1440, 900], [1920, 1080], [844, 390], [568, 320]];
+  for (const [width, height] of sizes) {
+    for (const model of gaming.messages) {
+      const ratio = model.height / model.width;
+      const imageWidth = warningSize(width, height, ratio);
+      assert.ok(imageWidth ** 2 * ratio >= width * height * gaming.minimumArea, `${model.file} at ${width}×${height}`);
+      assert.ok(imageWidth * ratio + 62 <= height - 16);
+    }
+  }
+});

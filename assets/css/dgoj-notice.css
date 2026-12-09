@@ -1,67 +1,71 @@
-.dgoj-notice {
-  box-sizing: border-box;
-  width: min(100% - 24px, 42rem);
-  margin: 14px auto;
-  border: 2px solid #fff;
-}
-.dgoj-notice a {
-  box-sizing: border-box;
-  display: grid;
-  align-content: center;
-  min-height: 15svh;
-  padding: 10px;
-  border: 18px solid #000;
-  background: #fff;
-  color: #000;
-  font: 700 clamp(20px, 4vw, 36px)/1.07 Helvetica, Arial, sans-serif;
-  text-align: center;
-  text-decoration: none;
-}
-.dgoj-notice a:focus-visible {
-  outline: 3px solid #4f76ff;
-  outline-offset: 3px;
-}
-.dgoj-notice span {
-  display: block;
-  font-size: .6em;
-  line-height: 1.2;
-}
-.dgoj-notice strong + span { margin-top: 4px; }
-.dgoj-notice span:last-child { text-decoration: underline; }
-
 .dgoj-dialog {
   box-sizing: border-box;
-  width: 84vw;
-  max-width: none;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  width: max-content;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  color-scheme: light;
+}
+.dgoj-dialog::backdrop { background: rgb(0 0 0 / 62%); }
+.dgoj-official { display: block; max-width: 100%; color: #000; background: #fff; }
+.dgoj-official img { display: block; width: 100%; height: auto; }
+.dgoj-official:focus-visible, .dgoj-close:focus-visible {
+  outline: 3px solid #315cca;
+  outline-offset: 3px;
+}
+.dgoj-close {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: #fff;
   color: #000;
-}
-.dgoj-dialog::backdrop { background: rgb(0 0 0 / 72%); }
-.dgoj-dialog .dgoj-notice { width: 100%; margin: 0; }
-.dgoj-dialog .dgoj-notice a { min-height: 22svh; }
-.dgoj-controls {
-  display: grid;
-  padding: 12px;
-  gap: 10px;
-  justify-items: center;
-}
-.dgoj-controls progress { width: 100%; height: 8px; accent-color: #111; }
-.dgoj-controls button {
-  padding: 8px 18px;
-  border: 1px solid #111;
-  border-radius: 4px;
-  background: #111;
-  color: #fff;
-  font: inherit;
+  font: 32px/1 Arial, sans-serif;
   cursor: pointer;
 }
-.dgoj-controls button:disabled { opacity: .55; cursor: default; }
-.dgoj-status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+.dgoj-close-outside .dgoj-close { inset-inline-end: -44px; }
+.dgoj-text-fallback {
+  box-sizing: border-box;
+  border: 18px solid #000;
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+  padding: 10px;
+  text-align: center;
+  font: bold clamp(16px, 3vw, 28px)/1.16 Helvetica, Arial, sans-serif;
 }
+.dgoj-text-fallback span { display: block; margin-top: 6px; font-size: .75em; }
+.responsible-gaming-footer,
+.responsible-gaming-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem .85rem;
+  align-items: baseline;
+  padding: .8rem 1rem;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.responsible-gaming-footer { grid-column: 1 / -1; border-top: 1px solid currentColor; }
+.responsible-gaming-context { margin: .75rem 0; border-inline-start: 2px solid currentColor; }
+.responsible-gaming-footer a,
+.responsible-gaming-context a { text-decoration: underline; }
+
+.regulated-creative {
+  display: grid;
+  width: 100%;
+  background: #fff;
+}
+.regulated-creative > a { display: block; min-height: 0; }
+.regulated-creative img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }

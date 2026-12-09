@@ -98,13 +98,17 @@ const parseCsv = (csv) => {
 
 const aliases = {
   fecha: ["fecha"],
+  idPublicacion: ["id publicacion", "id de publicacion"],
+  publicadoEn: ["publicado en", "fecha y hora de publicacion"],
+  mercado: ["mercado"],
+  probabilidadEstimada: ["probabilidad estimada", "probabilidad del modelo"],
   competition: ["competicion", "competición"],
   partido: ["partido", "evento"],
   apuesta: ["apuesta", "pick"],
   casa: ["casa", "bookie", "casa de apuestas"],
   cuota: ["cuota", "odd"],
   cuotaNull: ["cuota null"],
-    valorSigma: ["ev estimado"],
+  valorSigma: ["ev estimado"],
   resultado: ["resultado"],
   stake: ["stake"],
   profit: ["u / profit", "u/profit", "profit", "unidades"],
@@ -151,7 +155,9 @@ const isValidRow = (row, seen) => {
     "pendiente",
     "",
   ];
-  const duplicateKey = [row.fecha, row.partido, row.apuesta, row.cuota, row.stake].map(normalize).join("|");
+  const duplicateKey = row.idPublicacion
+    ? JSON.stringify(["id", row.idPublicacion])
+    : JSON.stringify([row.fecha, row.partido, row.apuesta, row.cuota, row.stake].map(normalize));
   const valid =
     parseDate(row.fecha) &&
     text(row.partido) &&
@@ -186,7 +192,14 @@ const parseRows = (csv) => {
       const apuesta = getCell(row, headers, "apuesta");
       const tipo = getCell(row, headers, "tipo");
 
+      const metadata = {};
+      for (const key of ["idPublicacion", "publicadoEn", "mercado", "probabilidadEstimada"]) {
+        const value = text(getCell(row, headers, key));
+        if (value) metadata[key] = value;
+      }
+
       return {
+        ...metadata,
         fecha: getCell(row, headers, "fecha"),
         competition: getCell(row, headers, "competition"),
         partido: getCell(row, headers, "partido"),
@@ -194,7 +207,7 @@ const parseRows = (csv) => {
         casa: getCell(row, headers, "casa"),
         cuota: getCell(row, headers, "cuota"),
         cuotaNull: getCell(row, headers, "cuotaNull"),
-          valorSigma: getCell(row, headers, "valorSigma"),
+        valorSigma: getCell(row, headers, "valorSigma"),
         resultado: getCell(row, headers, "resultado"),
         stake: getCell(row, headers, "stake"),
         profit: getCell(row, headers, "profit"),

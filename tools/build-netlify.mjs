@@ -1,11 +1,13 @@
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { integrateGamingNotices } from './integrate-gaming-notices.mjs';
+
 const staging = await mkdtemp('dist-stage-');
 
 try {
   const pages = [
-    'index.html', 'registro.html', 'normas.html', 'legal.html', 'privacidad.html',
+    'index.html', 'registro.html', 'normas.html', 'legal.html', 'privacidad.html', 'cookies.html',
     'juego-responsable.html', 'metodologia.html', 'senal-sigma.html',
     'robots.txt', 'sitemap.xml',
   ];
@@ -19,9 +21,9 @@ try {
   await mkdir(join(staging, 'data/prepartido'), { recursive: true });
   await writeFile(join(staging, 'data/prepartido/laliga.json'), JSON.stringify({ ...calendar, teams }));
 
-  await mkdir(join(staging, 'docs'), { recursive: true });
-  await cp('docs/prepartido.md', join(staging, 'docs/prepartido.md'));
-  await cp('docs/prepartido-editorial-sheet-template.csv', join(staging, 'docs/prepartido-editorial-sheet-template.csv'));
+  await mkdir(join(staging, 'admin/docs'), { recursive: true });
+  await cp('docs/prepartido.md', join(staging, 'admin/docs/prepartido.md'));
+  await cp('docs/prepartido-editorial-sheet-template.csv', join(staging, 'admin/docs/prepartido-editorial-sheet-template.csv'));
 
   await mkdir(join(staging, 'admin/data'), { recursive: true });
   await cp('data/prepartido/history.json', join(staging, 'admin/data/history.json'));
@@ -56,6 +58,7 @@ try {
         '<li><strong>Inicio de sesión y administración:</strong> Las cookies técnicas <code>sigma_oauth</code> (hasta 10 minutos) y <code>sigma_github</code> (hasta una hora) permiten verificar el retorno desde GitHub y mantener la sesión de SigmaBet, respectivamente. Se limitan a las rutas de administración. Al cerrar sesión en SigmaBet se elimina <code>sigma_github</code>.</li>'));
   }
 
+  await integrateGamingNotices(staging);
   await rm('dist', { recursive: true, force: true });
   await rename(staging, 'dist');
 } finally {
