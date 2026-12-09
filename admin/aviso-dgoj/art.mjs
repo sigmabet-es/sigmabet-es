@@ -18,12 +18,11 @@ function hex(buffer) {
   return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function assignedIndex(id, commit, allowPublic = false) {
+async function assignedIndex(id, commit) {
   const response = await fetch('/admin/dgoj-assignment', {
     method: 'POST', cache: 'no-store', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, commit }),
   });
-  if (allowPublic && response.status === 403) return null;
   if (!response.ok) throw new Error('No se pudo consultar la rotación DGOJ. Comprueba tu sesión y vuelve a intentarlo.');
   const { index } = await response.json();
   if (!Number.isInteger(index) || !messages[index]) throw new Error('El aviso DGOJ no está disponible.');
@@ -57,9 +56,8 @@ function drawBand(canvas, index) {
   ctx.fillText(supporting, width / 2, y + size + 6 + secondary / 2);
 }
 
-export async function composeNotice(source, id, { canvas, publicShare = false, keepFormat = false, index } = {}) {
-  const assignedIndexForImage = index ?? await assignedIndex(id, false, publicShare);
-  const chosen = assignedIndexForImage ?? parseInt(id.slice(0, 8), 16) % 3;
+export async function composeNotice(source, id, { canvas, keepFormat = false, index } = {}) {
+  const chosen = index ?? await assignedIndex(id, false);
   const sourceWidth = source.naturalWidth || source.width;
   const sourceHeight = source.naturalHeight || source.height;
   const scale = Math.min(1, (keepFormat ? 3200 : 4000) / sourceWidth, 3200 / sourceHeight);
@@ -74,7 +72,7 @@ export async function composeNotice(source, id, { canvas, publicShare = false, k
   ctx.fillRect(0, 0, result.width, upperHeight);
   ctx.drawImage(source, Math.floor((result.width - artWidth) / 2), Math.floor((upperHeight - artHeight) / 2), artWidth, artHeight);
   drawBand(result, chosen);
-  if (assignedIndexForImage !== null) assignments.set(result, { id, index: chosen });
+  assignments.set(result, { id, index: chosen });
   return result;
 }
 
@@ -83,9 +81,8 @@ export async function composePages(sources, id) {
   return Promise.all(sources.map(source => composeNotice(source, id, { keepFormat: true, index })));
 }
 
-export async function finalizeNotice(canvas, otherPages = [], { publicShare = false } = {}) {
+export async function finalizeNotice(canvas, otherPages = []) {
   const assigned = assignments.get(canvas);
-  if (!assigned && publicShare) return;
   if (!assigned) throw new Error('La imagen no tiene un aviso asignado.');
   const next = await assignedIndex(assigned.id, true);
   for (const page of [canvas, ...otherPages]) {

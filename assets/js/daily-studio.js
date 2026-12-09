@@ -4,7 +4,7 @@
   const $ = selector => root.querySelector(selector);
   const editors = $('[data-pick-editors]'), preview = $('[data-art-preview]');
   const download = $('[data-download-art]'), status = $('[data-art-status]');
-  const dgoj = import('/assets/js/dgoj-art.mjs');
+  const dgoj = import('/admin/aviso-dgoj/art.mjs');
   const storageKey = 'sigmabet:daily-studio:v1';
   const fields = ['competition', 'match', 'pick', 'time', 'odd', 'valorSigma', 'stake'];
   const blank = () => Object.fromEntries(fields.map(key => [key, '']));

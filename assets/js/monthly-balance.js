@@ -2,7 +2,7 @@
   const root=document.querySelector('[data-monthly-studio]');if(!root)return;
   const $=selector=>root.querySelector(selector), data=window.SigmaMonthlyData, art=window.SigmaMonthlyArt;
   const year=$('[data-year]'),month=$('[data-month]'),download=$('[data-download]'),status=$('[data-art-status]'),feed=$('[data-feed-status]'),preview=$('[data-preview]');
-  const dgoj = import('/assets/js/dgoj-art.mjs');
+  const dgoj = import('/admin/aviso-dgoj/art.mjs');
   let rows=[],available=[],canvas=null,revision=0,loadRevision=0,stale=false;
   const currentMonth=()=>{
     const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Atlantic/Canary',year:'numeric',month:'2-digit'}).formatToParts(new Date());

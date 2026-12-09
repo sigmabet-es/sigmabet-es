@@ -1,4 +1,4 @@
-import { composeNotice, finalizeNotice, publicationId } from '/assets/js/dgoj-art.mjs';
+import { composeNotice, finalizeNotice, publicationId } from '/admin/aviso-dgoj/art.mjs';
 
 const file = document.querySelector('#file');
 const status = document.querySelector('#status');

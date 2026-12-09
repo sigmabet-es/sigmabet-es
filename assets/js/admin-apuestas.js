@@ -7,15 +7,15 @@
   const preview = root.querySelector('[data-export-preview]');
   const download = root.querySelector('[data-download-pick]');
   let rows = [], canvas = null, revision = 0;
-  const dgoj = import('/assets/js/dgoj-art.mjs');
+  const dgoj = import('/admin/aviso-dgoj/art.mjs');
   const parseCsv = window.SigmaPendingFeed.parseCsv;
   const render = async () => {
     const current = ++revision;
     download.disabled = true; canvas = null;
     if (!form.reportValidity()) return;
     const payload = Object.fromEntries(new FormData(form));
-    payload.result = 'Pendiente'; payload.profit = '';
-    payload.selections = payload.pick.split(/\r?\n+|\s+\+\s+/).map(text => ({text: text.trim(), status: 'Pendiente'})).filter(item => item.text);
+    if (payload.result === 'Pendiente') payload.profit = '';
+    payload.selections = payload.pick.split(/\r?\n+|\s+\+\s+/).map(text => ({text: text.trim(), status: payload.result})).filter(item => item.text);
     try {
       const raw = await shareCanvasHelpers.drawPickCard(payload);
       if (current !== revision) return;
@@ -29,6 +29,8 @@
   const choose = () => {
     const row = rows[Number(selector.value)];
     if (!row) return;
+    form.elements.namedItem("result").value = "Pendiente";
+    form.elements.namedItem("profit").value = "";
     for (const [key, value] of Object.entries(row)) {
       const field = form.elements.namedItem(key);
       if (field) field.value = key === 'pick' ? value.replace(/\s+\+\s+/g, '\n') : value;
@@ -58,7 +60,7 @@
       const blob = await new Promise(resolve => target.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('PNG vacío');
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a'); link.href = url; link.download = `sigmabet-pendiente-${Date.now()}.png`;
+      const link = document.createElement('a'); link.href = url; link.download = `sigmabet-apuesta-${Date.now()}.png`;
       document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
       status.textContent = 'PNG descargado.';
     } catch { status.textContent = 'No se pudo descargar con el aviso DGOJ. Vuelve a intentarlo.'; }

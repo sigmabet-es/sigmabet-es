@@ -1351,26 +1351,6 @@ if (registry) {
           ? "m5 12 4 4L19 6"
           : rowClass === "registry-row-perdido" ? "m6 6 12 12M18 6 6 18" : "M5 12h14";
         const timeline = isPendingRow ? [] : selectionParts(row.apuesta, row.resultadoSelecciones);
-        const sharePayload = {
-          type: "apuesta",
-          date: row.fecha,
-          competition: row.competition,
-          match: row.partido,
-          pick: isPendingRow ? "Disponible en el Telegram gratuito" : row.apuesta,
-          odd: formatOdd(row.cuota),
-          originalOdd: row.cuotaAjustada ? formatOdd(row.cuotaOriginal) : "",
-          stake: row.stake,
-          valorSigma: row.valorSigma,
-          result: statusLabel,
-          profit: formatUnits(row.profit),
-          selections: isPendingRow
-            ? []
-            : timeline.map((part) => ({
-                text: part.text,
-                status: resultLabel(part.status),
-              })),
-        };
-
         if (isPendingRow) {
           return `
             <article class="registry-ledger-item registry-row-pendiente registry-pending-card">
@@ -1412,10 +1392,6 @@ if (registry) {
                 <span class="pill ${resultClass(row.resultado)}"><svg class="bet-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${statusIconPath}"></path></svg>${escapeHtml(statusLabel)}</span>
                 <strong class="registry-profit ${profitClass}">${formatUnits(row.profit)}</strong>
                 <span class="pending-toggle"></span>
-                <button class="share-button" type="button" aria-label="Compartir apuesta" title="Compartir apuesta" data-share-card="${escapeHtml(JSON.stringify(sharePayload))}">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8.5 12 4.5 8 8.5"></path><path d="M12 5v10"></path><path d="M6.5 12.5v5h11v-5"></path></svg>
-                  <span class="sr-only">Compartir apuesta</span>
-                </button>
               </div>
             </summary>
             <div class="registry-ledger-expanded">
@@ -2627,30 +2603,6 @@ const shareCanvasHelpers = (() => {
   return { drawPickCard, drawSummaryCard, shareCanvas };
 })();
 
-document.addEventListener("click", async (event) => {
-  const target = event.target.closest("[data-share-card]");
-  if (!target) return;
-
-  event.preventDefault();
-  event.stopPropagation();
-  target.classList.add("is-working");
-
-  try {
-    const payload = JSON.parse(target.dataset.shareCard || "{}");
-    const raw = await shareCanvasHelpers.drawPickCard(payload);
-    const { composeNotice, finalizeNotice, publicationId } = await import("/assets/js/dgoj-art.mjs");
-    const id = await publicationId("apuesta", payload);
-    const canvas = await composeNotice(raw, id, { publicShare: true, keepFormat: true });
-    await finalizeNotice(canvas, [], { publicShare: true });
-    await shareCanvasHelpers.shareCanvas(canvas, "sigmabet-apuesta.png");
-  } catch (error) {
-    target.classList.add("has-error");
-    window.setTimeout(() => target.classList.remove("has-error"), 1400);
-  } finally {
-    target.classList.remove("is-working");
-  }
-});
-
 const shareRangeTool = document.querySelector("[data-share-range]");
 
 if (shareRangeTool) {
@@ -2786,7 +2738,7 @@ if (shareRangeTool) {
       yieldValue,
     };
     const raw = await shareCanvasHelpers.drawSummaryCard(summaryPayload);
-    const { composeNotice, publicationId } = await import("/assets/js/dgoj-art.mjs");
+    const { composeNotice, publicationId } = await import("/admin/aviso-dgoj/art.mjs");
     const id = await publicationId("resumen-por-fechas", summaryPayload);
     const next = await composeNotice(raw, id, { keepFormat: true });
     if (revision !== summaryRevision) return;
@@ -2813,7 +2765,7 @@ if (shareRangeTool) {
     shareTarget.disabled = true;
     shareTarget.classList.add("is-working");
     try {
-      const { finalizeNotice } = await import("/assets/js/dgoj-art.mjs");
+      const { finalizeNotice } = await import("/admin/aviso-dgoj/art.mjs");
       await finalizeNotice(target);
       await shareCanvasHelpers.shareCanvas(target, "sigmabet-balance.png");
     } catch {

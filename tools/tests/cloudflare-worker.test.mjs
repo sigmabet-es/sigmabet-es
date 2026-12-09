@@ -83,7 +83,7 @@ test('DGOJ rotation shares one persistent sequence and only commits a publicatio
 });
 
 test('DGOJ band occupies exactly one fifth of every final image', async (t) => {
-  const { composeNotice } = await import('../../assets/js/dgoj-art.mjs');
+  const { composeNotice } = await import('../../admin/aviso-dgoj/art.mjs');
   for (const [width, height] of [[1080, 1080], [1080, 1920], [1320, 781], [300, 240], [12000, 19000]]) {
     const rectangles = [];
     const canvas = {
