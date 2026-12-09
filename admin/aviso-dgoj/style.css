@@ -1,0 +1,29 @@
+.dgoj-tool label {
+  display: block;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.dgoj-tool input,
+.dgoj-tool select {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 38rem;
+  padding: 10px;
+  border: 1px solid #87958d;
+  border-radius: 8px;
+  background: #101914;
+  color: #f2f5f3;
+  font: inherit;
+}
+.dgoj-tool canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 65vh;
+  width: auto;
+  height: auto;
+  margin: 16px 0;
+  object-fit: contain;
+}
+.dgoj-tool canvas[hidden] { display: none; }
+.dgoj-tool button:disabled { opacity: .5; cursor: default; }

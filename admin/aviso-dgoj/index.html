@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Generador de aviso DGOJ | SigmaBet</title>
+  <link rel="stylesheet" href="/assets/css/private-access.css?v=20261024-logo">
+  <link rel="stylesheet" href="/admin/aviso-dgoj/style.css">
+  <script type="module" src="/admin/aviso-dgoj/app.mjs"></script>
+</head>
+<body>
+  <main class="private-shell dgoj-tool">
+    <a class="back" href="/admin/">← Volver a administración</a>
+    <h1>Generador de aviso DGOJ</h1>
+    <p class="intro">Añade la banda inferior de juego seguro a una captura. La imagen se procesa en tu dispositivo.</p>
+
+    <label for="file">Imagen de la apuesta</label>
+    <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp,image/gif">
+    <label for="warning">Mensaje de riesgo</label>
+    <select id="warning"></select>
+
+    <p id="status" role="status">Selecciona una imagen para ver la vista previa.</p>
+    <canvas id="preview" aria-label="Vista previa de la imagen con el aviso DGOJ" hidden></canvas>
+    <button id="download" class="primary" type="button" disabled>Descargar PNG</button>
+
+    <p><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2026-20745#ai" target="_blank" rel="noopener noreferrer">Modelos y requisitos por formato en el BOE</a></p>
+  </main>
+</body>
+</html>
