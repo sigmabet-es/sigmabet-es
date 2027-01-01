@@ -1,6 +1,7 @@
 export { DgojRotation } from './dgoj-rotation.mjs';
 import { noticeHead } from '../assets/js/responsible-gaming.mjs';
-import registry from '../api/registro.js';
+export { Publications } from './publications.mjs';
+import { publicRegistry, publicPage, publish } from './publications.mjs';
 import { githubAuth, hasGitHubSession } from './github-auth.mjs';
 
 const privateHeaders = {
@@ -41,8 +42,10 @@ const site = {
     }
     if (normalized === '/api/registro' || normalized === '/api/registro/') {
       if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
-      return registry.getResponse(env.SIGMABET_REGISTRY_CSV_URL);
+      return publicRegistry(env);
     }
+    const bet = normalized.match(/^\/apuesta\/([a-z0-9][a-z0-9_-]{0,79})\/?$/);
+    if (bet && ['GET', 'HEAD'].includes(request.method)) return publicPage(request, env, bet[1]);
     if (normalized.startsWith('/admin/auth/')) return githubAuth(request, env, normalized);
     if (normalized === '/admin' || normalized.startsWith('/admin/')) {
       const signedIn = await hasGitHubSession(request, env);
@@ -54,6 +57,7 @@ const site = {
       if (!signedIn) {
         return new Response('Acceso reservado a administradores.', { status: 403, headers: privateHeaders });
       }
+      if (normalized === '/admin/publicaciones') return publish(request, env);
       if (normalized === '/admin/dgoj-assignment') {
         if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin) {
           return new Response('Petición no permitida.', { status: 403, headers: privateHeaders });
@@ -84,9 +88,19 @@ const site = {
 export default {
   async fetch(request, env) {
     const response = await site.fetch(request, env);
-    if (!new URL(request.url).hostname.endsWith('.workers.dev')) return response;
     const headers = new Headers(response.headers);
-    headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    headers.set('X-Content-Type-Options', 'nosniff');
+    if (!headers.has('Referrer-Policy')) headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (headers.get('Content-Type')?.includes('text/html')) {
+      if (!headers.has('Permissions-Policy')) headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+      // Conservar la política más estricta de autenticación y permitir vistas internas.
+      if (!headers.has('Content-Security-Policy')) {
+        headers.set('Content-Security-Policy', "base-uri 'self'; object-src 'none'; frame-ancestors 'self'");
+      }
+    }
+    if (new URL(request.url).hostname.endsWith('.workers.dev')) {
+      headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   },
 };

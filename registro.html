@@ -7,19 +7,13 @@
     <meta name="description" content="Historial público de apuestas de SigmaBet: cuota, stake, resultado, unidades, balance y Yield." />
     <link rel="icon" href="assets/img/logo.svg?v=20260709-05" type="image/svg+xml" />
     <link rel="stylesheet" href="assets/css/styles.css?v=20261027-legal" />
-    <link rel="stylesheet" href="assets/css/registro-cards.css?v=20261024-centered-odds" />
-    <script src="assets/js/main.js?v=20261209-dgoj-privado" defer></script>
-      <link rel="stylesheet" href="assets/css/chart-bet-card.css?v=20261024-void-selection-style" />
+    <script src="assets/js/main.js?v=20261218-ficha" defer></script>
+    <link rel="stylesheet" href="assets/css/chart-bet-card.css?v=20261024-void-selection-style" />
+    <link rel="stylesheet" href="/assets/css/sigma.css">
+    <script type="module" src="/assets/js/front.mjs"></script>
   </head>
-  <body>
-    <header class="site-header">
-      <a class="brand" href="index.html"><img src="assets/img/logo.svg?v=20260709-05" alt="" /><span>SigmaBet</span></a>
-      <button class="nav-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" data-nav-toggle><span></span><span></span><span></span></button>
-      <nav class="site-nav" aria-label="Menú principal" data-nav>
-        <a href="index.html">Inicio</a><a href="partidos/">Partidos</a><a href="registro.html" aria-current="page">Registro</a><a href="normas.html">Normas</a><a href="juego-responsable.html">Juego responsable</a><a class="nav-telegram" href="https://t.me/SigmaBetES" target="_blank" rel="noreferrer" data-telegram-link>Telegram gratis</a>
-      </nav>
-      <div class="header-actions"><a class="header-x-link" href="https://x.com/SigmaBetES" target="_blank" rel="noreferrer" aria-label="SigmaBet en X">X</a><a class="button button-small" href="https://t.me/SigmaBetES" target="_blank" rel="noreferrer" data-telegram-link>Telegram gratis</a></div>
-    </header>
+  <body class="sb-register">
+    <!--sb-header-->
     <main>
       <section class="registry-shell registry-only" aria-labelledby="registro-title">
         <div
@@ -29,68 +23,66 @@
           data-refresh-ms="60000"
         >
           <div class="registry-head">
-            <div>
-              <p class="kicker">Registro SigmaBet</p>
-              <h1 id="registro-title">Registro público</h1>
-              <p>Historial de pronósticos registrados, con selecciones ganadas, perdidas, nulas y pendientes. El balance se expresa en unidades. Los resultados pasados no predicen resultados futuros.</p>
-            </div>
+            <h1 id="registro-title">Registro público</h1>
+            <p>El balance solo incluye apuestas cerradas.</p>
+            <p class="sb-record-warning">Los resultados pasados no predicen resultados futuros.</p>
+            <a class="sb-method-link" href="/metodologia/#estadisticas">Cómo calculamos las estadísticas<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h12m-5-5 5 5-5 5"/></svg></a>
           </div>
 
           <section class="registry-overview" aria-label="Estadísticas del registro">
-            <div class="registry-stat-grid registry-summary-first">
-              <article><span>Balance</span><strong data-summary="balance"><span class="stat-skeleton" aria-label="Cargando"></span></strong></article>
-              <article><span>Yield</span><strong data-summary="yield"><span class="stat-skeleton" aria-label="Cargando"></span></strong></article>
-              <article><span>Acierto</span><strong data-summary="hit"><span class="stat-skeleton" aria-label="Cargando"></span></strong></article>
-              <article><span>Apuestas cerradas</span><strong data-summary="total"><span class="stat-skeleton" aria-label="Cargando"></span></strong></article>
-              <article><span>Cuota media</span><strong data-summary="avgOdd"><span class="stat-skeleton" aria-label="Cargando"></span></strong></article>
-              <article><span>Stake medio</span><strong data-summary="avgStake"><span class="stat-skeleton" aria-label="Cargando"></span></strong></article>
+            <div class="registry-summary-first sb-stats">
+              <div class="registry-stat-grid">
+                <article><div class="sb-stat-label">Balance<button type="button" class="sb-stat-info" aria-label="Información sobre balance" aria-describedby="help-balance" aria-expanded="false">i</button><span id="help-balance" role="tooltip" hidden>Resultado neto acumulado de las apuestas cerradas, en unidades (u).</span></div><strong data-summary="balance"><span class="stat-skeleton" aria-label="Cargando"></span></strong></article>
+                <article><div class="sb-stat-label">Yield<button type="button" class="sb-stat-info" aria-label="Información sobre yield" aria-describedby="help-yield" aria-expanded="false">i</button><span id="help-yield" role="tooltip" hidden>Balance dividido entre las unidades apostadas, expresado en porcentaje.</span></div><strong data-summary="yield"><span class="stat-skeleton" aria-label="Cargando"></span></strong></article>
+                <article><div class="sb-stat-label">Acierto<button type="button" class="sb-stat-info" aria-label="Información sobre acierto" aria-describedby="help-hit" aria-expanded="false">i</button><span id="help-hit" role="tooltip" hidden>Porcentaje de ganadas entre las apuestas ganadas y perdidas. Se excluyen las anuladas.</span></div><strong data-summary="hit"><span class="stat-skeleton" aria-label="Cargando"></span></strong></article>
+                <article><div class="sb-stat-label">Cerradas<button type="button" class="sb-stat-info" aria-label="Información sobre apuestas cerradas" aria-describedby="help-total" aria-expanded="false">i</button><span id="help-total" role="tooltip" hidden>Apuestas con resultado definitivo. Se excluyen las pendientes.<span data-shares></span></span></div><strong data-summary="total"><span class="stat-skeleton" aria-label="Cargando"></span></strong></article>
+                <article><div class="sb-stat-label">Cuota media<button type="button" class="sb-stat-info" aria-label="Información sobre cuota media" aria-describedby="help-avgOdd" aria-expanded="false">i</button><span id="help-avgOdd" role="tooltip" hidden>Media de las cuotas de las apuestas cerradas que coinciden con los filtros.</span></div><strong data-summary="avgOdd"><span class="stat-skeleton" aria-label="Cargando"></span></strong></article>
+              </div>
             </div>
             <div class="registry-chart-card">
-              <div class="registry-chart-head">
-                <div>
-                  <h2>Evolución</h2>
-                  <p>Balance de unidades según los filtros activos.</p>
-                </div>
-                <div class="registry-chart-actions">
-                  <button type="button" class="registry-chart-history" data-chart-history hidden>Ver histórico</button>
-                  <div class="registry-toolbar registry-chart-filter" aria-label="Filtro temporal del gráfico">
-                    <label>
-                      <span>Rango</span>
-                      <select aria-label="Filtrar gráfico por tiempo" data-filter="time">
-                        <option value="Todos" selected>Histórico</option>
-                        <option value="month">Mes</option>
-                        <option value="custom">Personalizado</option>
-                      </select>
-                    </label>
-                    <div class="registry-month-picker" data-month-range hidden>
-                      <label>
-                        <span>Año</span>
-                        <select aria-label="Seleccionar año" data-filter="year"></select>
-                      </label>
-                      <label>
-                        <span>Mes</span>
-                        <select aria-label="Seleccionar mes" data-filter="month"></select>
-                      </label>
+              <div class="sb-chart-tools">
+                <div class="registry-chart-head">
+                  <div>
+                    <h2>Evolución</h2>
+                    <p data-period-summary role="status" aria-atomic="true"></p>
+                  </div>
+                  <div class="sb-ranges" inert role="group" aria-label="Periodo de la gráfica de evolución" aria-controls="registry-graph">
+                    <div class="sb-presets">
+                      <button type="button" data-range="7d" aria-pressed="false" aria-label="Últimos 7 días"><span>7 días</span><span class="sb-short">7D</span></button>
+                      <button type="button" data-range="1m" aria-pressed="false" aria-label="Último mes"><span>1 mes</span><span class="sb-short">1M</span></button>
+                      <button type="button" data-range="3m" aria-pressed="false" aria-label="Últimos 3 meses"><span>3 meses</span><span class="sb-short">3M</span></button>
+                      <button type="button" data-range="6m" aria-pressed="false" aria-label="Últimos 6 meses"><span>6 meses</span><span class="sb-short">6M</span></button>
+                      <button type="button" data-range="1y" aria-pressed="false" aria-label="Último año"><span>1 año</span><span class="sb-short">1A</span></button>
+                      <button type="button" data-range="all" aria-pressed="true" aria-label="Todo el histórico">Todo</button>
                     </div>
-                    <div class="registry-custom-range" id="registry-date-panel" data-custom-range hidden>
-                      <label>
-                        <span>Desde</span>
-                        <span class="registry-date-field"><input type="date" aria-label="Fecha desde" data-filter="from" /></span>
-                      </label>
-                      <label>
-                        <span>Hasta</span>
-                        <span class="registry-date-field"><input type="date" aria-label="Fecha hasta" data-filter="to" /></span>
-                      </label>
-                    </div>
+                    <button type="button" class="sb-filter-toggle" aria-expanded="false" aria-controls="period-panel" aria-label="Periodo personalizado" title="Periodo personalizado">
+                      <span class="sb-custom-label">Personalizado</span>
+                      <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+                      <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
+                    </button>
                   </div>
                 </div>
+                <form id="period-panel" class="sb-filter-panel" aria-label="Periodo personalizado" hidden>
+                  <div class="sb-date-boundaries" role="group" aria-label="Fecha que quieres cambiar">
+                    <label>Inicio<input type="text" data-boundary="start" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off" aria-describedby="calendar-selection"></label>
+                    <label>Fin<input type="text" data-boundary="end" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off" aria-describedby="calendar-selection"></label>
+                  </div>
+                  <div class="sb-calendar-head">
+                    <button type="button" data-shift="-1" aria-label="Mes anterior"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m10 3-5 5 5 5"/></svg></button>
+                    <strong id="calendar-month" aria-live="polite"></strong>
+                    <button type="button" data-shift="1" aria-label="Mes siguiente"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+                  </div>
+                  <div class="sb-weekdays" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                  <div class="sb-days" role="group" aria-labelledby="calendar-month" aria-describedby="calendar-selection"></div>
+                  <output id="calendar-selection" aria-live="polite"></output>
+                  <div class="sb-date-actions">
+                    <button type="button" data-new-range>Nuevo rango</button>
+                    <button type="button" data-close-period>Cerrar</button>
+                  </div>
+                </form>
               </div>
               <div class="registry-chart-shell">
-                <div class="registry-streak-overlay" aria-label="Rachas del periodo">
-                  <span>Mejor racha <b data-summary="winStreak"><span class="stat-skeleton" aria-label="Cargando"></span></b></span>
-                  <span>Peor racha <b data-summary="lossStreak"><span class="stat-skeleton" aria-label="Cargando"></span></b></span>
-                </div>
-                <div class="chart-frame registry-chart" data-registry-chart aria-label="Gráfica de rendimiento del registro">
+                <div id="registry-graph" class="chart-frame registry-chart" data-registry-chart aria-label="Gráfica de rendimiento del registro">
                   <svg viewBox="0 0 640 240" role="img" aria-label="Evolución de unidades">
                     <path class="chart-grid-line" d="M24 56 H616"></path>
                     <path class="chart-grid-line" d="M24 120 H616"></path>
@@ -99,37 +91,35 @@
                   </svg>
                 </div>
               </div>
-              <p class="registry-chart-updated">Actualizado <b data-summary="updated"><span class="stat-skeleton" aria-label="Cargando"></span></b></p>
             </div>
           </section>
 
-          <p class="registry-status" data-registry-status>Actualizando el registro…</p>
-          <p class="data-warning" data-registry-warning hidden>No hemos podido actualizar el registro. Se muestran los últimos datos disponibles.</p>
+          <p class="registry-status" data-registry-status role="status" aria-atomic="true">Actualizando el registro…</p>
 
           <section class="registry-pending-section" data-pending-section hidden aria-labelledby="pending-title">
             <div class="registry-history-head"><div><h2 id="pending-title">Pendientes</h2><p>Apuestas abiertas, fuera del balance hasta su cierre.</p></div><span data-pending-count></span></div>
-            <div class="registry-ledger" data-pending-rows></div>
+            <div class="sb-ledger" data-pending-rows></div>
           </section>
 
           <div class="registry-history-head">
             <div>
               <h2>Histórico de apuestas</h2>
-              <p>Apuestas cerradas del periodo seleccionado, de más reciente a más antigua.</p>
             </div>
-            <span data-registry-count>Actualizando</span>
+            <p data-registry-count role="status" aria-atomic="true"></p>
           </div>
 
-          <section class="registry-ledger" aria-label="Histórico de apuestas" data-registry-rows>
-            <div class="registry-ledger-empty">No se borran pérdidas. No se ocultan rachas malas. No se maquilla el histórico.</div>
-          </section>
+          <div class="sb-history">
+            <div class="sb-columns" aria-hidden="true">
+              <span>Fecha</span><span>Partido y pronóstico</span><span>Cuota</span><span>Stake</span><span>Valor Sigma</span><span>Balance</span>
+            </div>
+            <section class="sb-ledger" aria-label="Histórico de apuestas" data-registry-rows>
+              <div class="registry-ledger-empty">Cargando apuestas…</div>
+            </section>
+          </div>
           <button class="registry-load-more" type="button" data-history-more hidden>Cargar 20 más</button>
         </div>
       </section>
     </main>
-    <footer class="site-footer">
-      <div><a class="brand footer-brand" href="index.html"><img src="assets/img/logo.svg?v=20260709-05" alt="" /><span>SigmaBet</span></a><p>Más datos. Menos fe.</p><p>+18 | Juego responsable. No hay apuestas seguras. Las apuestas implican riesgo.</p></div>
-      <nav aria-label="Footer"><a href="https://t.me/SigmaBetES" target="_blank" rel="noreferrer" data-telegram-link>Telegram gratis</a><a href="https://x.com/SigmaBetES" target="_blank" rel="noreferrer">X: @SigmaBetES</a><a href="mailto:sigmabet.com@gmail.com">sigmabet.com@gmail.com</a><a href="partidos/">Partidos</a><a href="metodologia.html">Metodología</a><a href="registro.html">Registro</a><a href="normas.html">Normas</a><a href="legal.html">Legal</a><a href="privacidad.html">Privacidad</a><a href="juego-responsable.html">Juego responsable</a></nav>
-      <p class="copyright">SigmaBet © 2026</p>
-    </footer>
+    <!--sb-footer-->
   </body>
 </html>

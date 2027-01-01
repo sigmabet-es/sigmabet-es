@@ -19,7 +19,7 @@
     const headers = records[headerIndex].map(normalize);
     const get = (row, ...aliases) => String(row[headers.findIndex(h => aliases.includes(h))] || '').trim();
     return records.slice(headerIndex + 1).filter(row => ['', 'pendiente'].includes(normalize(get(row, 'resultado')))).map(row => ({
-      date: get(row, 'fecha'), competition: get(row, 'competicion'), match: get(row, 'partido', 'evento'), pick: get(row, 'apuesta', 'pick'), odd: get(row, 'cuota', 'odd'), valorSigma: get(row, 'ev estimado'), stake: get(row, 'stake'), time: get(row, 'hora', 'horario')
+      idPublicacion: get(row, 'id publicacion', 'id de publicacion'), date: get(row, 'fecha'), competition: get(row, 'competicion'), match: get(row, 'partido', 'evento'), pick: get(row, 'apuesta', 'pick'), odd: get(row, 'cuota', 'odd'), valorSigma: get(row, 'ev estimado', 'valor sigma'), stake: get(row, 'stake'), time: get(row, 'hora', 'horario')
     })).filter(row => row.match && row.pick).reverse();
   };
   const dateKey = value => {

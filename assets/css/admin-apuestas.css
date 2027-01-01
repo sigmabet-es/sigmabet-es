@@ -1,1 +1,100 @@
-.export-admin{max-width:1280px;margin:auto;padding:48px 24px}.export-heading{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:36px}.export-heading h1{font-size:clamp(28px,4vw,44px);margin:8px 0}.export-heading p,.export-controls p{color:#9ca8a2}.export-layout{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:36px;align-items:start}.export-controls{padding:24px;border:1px solid #29312d;border-radius:20px;background:#101512}.export-controls label{display:grid;gap:8px;font-size:13px;color:#c9d2cc;margin-bottom:16px}.export-controls input,.export-controls select,.export-controls textarea{width:100%;padding:12px;border:1px solid #35423a;border-radius:9px;background:#080c0a;color:#f5f5f5;font:inherit}.export-controls :focus-visible{outline:2px solid #00ff7f;outline-offset:3px}.export-controls textarea{resize:vertical}.export-controls details{margin:20px 0;font-size:13px}.export-controls summary{cursor:pointer}.export-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.export-controls button{width:100%;margin-top:10px}.export-controls button:disabled{opacity:.4;cursor:default}.export-preview{border:1px solid #29312d;border-radius:20px;overflow:hidden;background:#080909;min-height:240px;display:grid;place-items:center}.export-preview canvas{display:block;width:100%;height:auto}.export-preview>div{width:100%;color:#9ca8a2;text-align:center}.export-heading a{color:#b9c5be;font-size:14px}@media(max-width:780px){.export-layout{grid-template-columns:1fr}.export-admin{padding:28px 16px}.export-heading{align-items:start}.export-controls{padding:20px}}
+.editor { padding-bottom: 60px }
+.editor header, .editor nav, .editor .row { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap }
+.editor header { border-bottom: 1px solid var(--sb-line); padding: 22px 0; margin-bottom: 36px }
+.editor nav, .editor p { font-size: 14px; color: var(--sb-muted); line-height: 1.55 }
+.editor h1 { font: 750 clamp(32px, 4vw, 46px)/1.12 var(--sb-title); letter-spacing: -.05em; margin-bottom: 10px }
+.editor h2 { font: 700 22px/1.2 var(--sb-title); letter-spacing: -.04em }
+.editor .workspace { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); align-items: start; gap: 24px; margin-top: 30px }
+.editor .panel { min-width: 0; padding: 26px; border: 1px solid var(--sb-line); border-radius: 17px; background: #101210 }
+.editor .workspace > div > .panel + .panel { margin-top: 18px }
+.editor .panel > * + *, .editor form > * + *, .editor [data-art] > * + * { margin-top: 17px }
+.editor .pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 15px }
+.editor label { display: grid; min-width: 0; gap: 8px; color: #d3d9d4; font: 550 14px/1.35 var(--sb-font) }
+.editor :is(input,textarea,select) { min-width: 0; width: 100%; color: var(--sb-text); font: 400 15px/1.5 var(--sb-font); background: #0a0b0a; border: 1px solid #363a37; border-radius: 9px; padding: 12px; resize: vertical }
+.editor :is(input,textarea)::placeholder { color: #939894 }
+.editor .upload, .editor .link, .editor [data-open] { cursor: pointer; color: #e2e8e4; text-decoration: underline; text-underline-offset: 4px; font-size: 14px; font-weight: 500; padding-block: 6px }
+.editor .upload { position: relative; display: block }
+.editor .upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer }
+.editor .upload:focus-within { outline: 2px solid var(--sb-green) }
+.editor [data-open] { color: var(--sb-green) }
+.editor button:disabled { opacity: .43; cursor: default }
+.editor [data-export-preview] { display: grid; place-items: center; background: #090b09; border-radius: 12px; color: var(--sb-muted); min-height: 220px; text-align: center; overflow: hidden }
+.editor canvas { width: 100%; height: auto; max-width: 390px }
+.editor [data-web] { max-width: 405px; margin-inline: auto }
+.editor .sb-analysis { margin-top: 25px; font-size: 16px }
+.editor .sb-analysis :is(h2,h3) { margin-top: 18px }
+.editor .sb-card :is(h1,h2,h3) { font-size: 24px }
+.editor .sb-card { padding: 19px }
+.editor .sb-values { gap: 14px 20px }
+.editor .sb-card dd { font-size: 18px }
+.editor .sb-tabs { width: auto }
+.editor [data-copy-status]:empty { margin: 0 }
+.editor p[data-error=true] { color: var(--sb-red) }
+@media (max-width: 840px) {
+  .editor .workspace { grid-template-columns: minmax(0,1fr) }
+  .editor .panel { padding: 18px }
+  .editor :is(input,textarea,select) { font-size: 16px }
+}
+@media (max-width: 480px) {
+  .editor nav { gap: 8px; font-size: 12px }
+  .editor header { margin-bottom: 22px }
+  .editor .sb-primary { padding-inline: 14px; width: 100% }
+  .editor .sb-tabs { width: 100% }
+  .editor .sb-tabs button { white-space: nowrap }
+}
+
+.editor .telegram-message { padding: 21px; color: #e2e7e5; border: 1px solid var(--sb-line); border-radius: 14px; background: var(--sb-panel); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere }
+.editor .telegram-message b { color: white; font-weight: 650 }
+.editor .telegram-message b:first-child { font: 700 20px/1.3 var(--sb-title); letter-spacing: -.025em }
+.editor .telegram-message a { color: var(--sb-green); text-decoration: underline; text-underline-offset: 3px }
+.editor .telegram-message s { color: var(--sb-muted) }
+.editor details { border-top: 1px solid var(--sb-line); padding-top: 14px }
+.editor summary { cursor: pointer; color: #c6ceca; font-size: 14px }
+.editor details[open] > * + * { margin-top: 12px }
+.editor [data-copy] { margin-left: auto }
+
+.editor .picker { border:0; margin-inline:0; padding:0; min-width:0 }
+.pick-tools { display:grid; grid-template-columns:minmax(0,1fr) 145px; gap:9px }
+.picker .row { margin:8px 0; font-size:13px; color:var(--sb-muted) }
+.editor [data-options] { display:grid; gap:7px; max-height:350px; overflow:auto; overscroll-behavior:contain; padding:3px; scrollbar-color:#535b55 transparent }
+.editor .pick-option { text-align:left; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px 12px; padding:14px; background:#171a18; border:1px solid var(--sb-line); border-radius:11px; color:var(--sb-text); font:500 15px/1.35 var(--sb-font); overflow-wrap:anywhere; cursor:pointer }
+.pick-option:hover { background:#212522 }
+.pick-option[aria-pressed=true] { border-color:var(--sb-green); background:#10251c }
+.pick-option small,.pick-option span { color:var(--sb-muted); font-size:13px }
+.pick-option span { grid-column:1/-1 }
+.pick-option em { font:600 12px var(--sb-font); color:var(--sb-pending); text-align:right }
+.pick-option[data-state=win] em { color:var(--sb-green) }
+.pick-option[data-state=loss] em { color:var(--sb-red) }
+.pick-option strong { font-variant-numeric:tabular-nums; text-align:right }
+.editor .export-actions { margin:15px 0 }
+.editor [data-export-status] { font-size:13px; line-height:1.55; color:var(--sb-muted); flex:1 1 152px }
+.editor [data-export-status][data-error=true] { color:var(--sb-red) }
+.editor .notice-check a { color:var(--sb-green); font-size:14px }
+.editor [data-warning] { color:var(--sb-text) }
+
+.editor .workspace > div { min-width:0 }
+@media(max-width:840px){
+  .editor .workspace > div { display:contents }
+  .editor .caption-panel { order:3; margin-top:0!important }
+  .editor [data-options] { max-height:265px }
+}
+@media(max-width:540px){
+  .pick-tools { grid-template-columns:1fr }
+  .editor .pick-option { padding:11px }
+}
+
+.editor .alternatives > form { display:grid; gap:12px }
+.editor .alternatives form > * { margin-top:0 }
+.editor [data-feed-status] { color:var(--sb-muted); margin-bottom:0 }
+.editor [data-feed-status][data-error=true] { color:var(--sb-red) }
+.editor .caption-panel .row:has([data-open][hidden]) { display:none }
+
+.editor .generator-mode { width:fit-content; margin-top:22px; max-width:100% }
+.editor .generator-mode button { padding:12px 17px; font-size:15px }
+.editor .generator-mode button[aria-pressed=true] { color:#081c11; background:var(--sb-green) }
+.editor [data-day-list] > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 12px; border-top:1px solid var(--sb-line); padding:15px 0; font-size:15px; line-height:1.4 }
+.editor [data-day-list] span { grid-column:1/-1; color:var(--sb-muted); font-size:14px; overflow-wrap:anywhere }
+.editor [data-day-list] strong { font-variant-numeric:tabular-nums }
+.editor [data-day-list] [data-state=win] strong { color:var(--sb-green) }
+.editor [data-day-list] [data-state=loss] strong { color:var(--sb-red) }
+@media(max-width:480px){ .editor .generator-mode button { font-size:13px; padding:11px 9px } }

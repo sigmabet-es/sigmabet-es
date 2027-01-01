@@ -22,7 +22,7 @@
 }
 .dgoj-close {
   position: absolute;
-  inset-block-end: 100%;
+  inset-block-end: calc(100% + 8px);
   inset-inline-end: 0;
   display: grid;
   place-items: center;
@@ -36,7 +36,8 @@
   font: 32px/1 Arial, sans-serif;
   cursor: pointer;
 }
-.dgoj-close-outside .dgoj-close { inset-inline-end: -44px; }
+.dgoj-close:hover { background: #e9eeeb; }
+.dgoj-close span { display: block; transform: translateY(-1px); }
 .dgoj-text-fallback {
   box-sizing: border-box;
   border: 18px solid #000;

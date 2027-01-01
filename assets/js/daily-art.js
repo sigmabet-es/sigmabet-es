@@ -1,7 +1,7 @@
 /* Imágenes de redes: la vista previa y la descarga usan el mismo canvas. */
 (() => {
-  const FONT = 'Manrope, Inter, system-ui, sans-serif';
-  const GREEN = '#00FF7F', WHITE = '#F2F5F3', MUTED = '#929F97';
+  const FONT = 'Manrope, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif';
+  const GREEN = '#00FF7F', WHITE = '#F5F5F5', MUTED = '#A4A9A6';
   const formats = {portrait: [1080, 1350], square: [1080, 1080], story: [1080, 1920]};
   const text = value => String(value ?? '').trim();
   const font = (ctx, size, weight = 600) => { ctx.font = `${weight} ${size}px ${FONT}`; };
@@ -66,40 +66,36 @@
     return {pages, title, listTop};
   };
   const diamond = (ctx, x, y) => {
-    ctx.save(); ctx.translate(x, y); ctx.scale(.9, .9); ctx.strokeStyle = '#9CE2FF';ctx.lineWidth = 1.8;ctx.lineJoin = 'round';
+    ctx.save(); ctx.translate(x, y); ctx.scale(.9, .9); ctx.strokeStyle = '#F5F5F5';ctx.lineWidth = 1.8;ctx.lineJoin = 'round';
     for (const points of [[[7,4],[17,4],[22,10],[12,21],[2,10],[7,4]],[[7,4],[12,21],[17,4]],[[2,10],[22,10]],[[7,4],[12,10],[17,4]]]) {
       ctx.beginPath();ctx.moveTo(...points[0]);for(const point of points.slice(1))ctx.lineTo(...point);ctx.stroke();
     }
     ctx.restore();
   };
   const draw = (ctx, settings, layout, pageIndex, height) => {
-    ctx.fillStyle = '#080B09';ctx.fillRect(0, 0, 1080, height);
-    ctx.strokeStyle = '#00FF7F08';ctx.lineWidth = 1;ctx.beginPath();
-    for(let x=0;x<=1080;x+=60){ctx.moveTo(x,0);ctx.lineTo(x,height);}
-    for(let y=0;y<=height;y+=60){ctx.moveTo(0,y);ctx.lineTo(1080,y);}ctx.stroke();
-    const glow=ctx.createRadialGradient(1040,height,0,1040,height,780);glow.addColorStop(0,'#00FF7F0E');glow.addColorStop(1,'#00FF7F00');ctx.fillStyle=glow;ctx.fillRect(0,0,1080,height);
+    ctx.fillStyle = '#0A0A0A';ctx.fillRect(0, 0, 1080, height);
     write(ctx, 'σ', 62, 59, 56, 800, GREEN);write(ctx, 'SigmaBet', 115, 72, 34, 800);
     write(ctx, dateLabel(settings.date), 1016, 84, 17, 600, '#B0BAB4', 'right');
-    write(ctx, 'LA SELECCIÓN SIGMA', 64, 147, 14, 700, GREEN);
+    write(ctx, 'SIGMABET · FÚTBOL', 64, 147, 14, 700, GREEN);
     layout.title.forEach((line,i)=>write(ctx,line,60,180+i*78,64,800));
     const page=layout.pages[pageIndex];
     if (!page.length) {
-      box(ctx,64,layout.listTop,952,210,18,'#101612','#26342B');
+      box(ctx,64,layout.listTop,952,210,18,'#151716','#2A2D2B');
       write(ctx,'Tu próxima publicación empieza aquí.',100,layout.listTop+60,28,650);
       write(ctx,'Añade un encuentro y su recomendación en el editor.',100,layout.listTop+108,20,500,MUTED);
     }
     let top=layout.listTop;
     for(const row of page){
       const {pick}=row;
-      box(ctx,64,top,952,row.height,18,'#101612','#2A352E');
-      write(ctx,String(row.index+1).padStart(2,'0'),88,top+25,16,650,GREEN);
+      box(ctx,64,top,952,row.height,18,'#151716','#2A2D2B');
+      write(ctx,String(row.index+1).padStart(2,'0'),88,top+25,16,650,MUTED);
       let y=top+24;
       row.league.forEach(line=>{write(ctx,line,140,y,16,500,MUTED);y+=22;});
       if(text(pick.time))write(ctx,text(pick.time),984,top+25,17,650,'#CDD7D0','right');
       row.match.forEach(line=>{write(ctx,line,140,y+5,28,700);y+=36;});
       y+=18;
-      ctx.fillStyle=GREEN;ctx.beginPath();ctx.arc(145,y+15,3,0,Math.PI*2);ctx.fill();
-      row.selection.forEach(line=>{write(ctx,line,162,y,27,600,'#C7F5DB');y+=36;});
+      ctx.fillStyle=MUTED;ctx.beginPath();ctx.arc(145,y+15,3,0,Math.PI*2);ctx.fill();
+      row.selection.forEach(line=>{write(ctx,line,162,y,27,600,'#F0F3F1');y+=36;});
       if(row.metrics.length){
         y=top+row.height-48;
         let metricX=140;
@@ -110,7 +106,7 @@
           const metricWidth=labelWidth+valueWidth+(isSigma?52:28);
           if(metricX+metricWidth>984)throw new Error('Un valor es demasiado largo. Revisa cuota, stake o Valor Sigma.');
           write(ctx,label,metricX,y+5,12,650,MUTED);
-          if(isSigma){diamond(ctx,metricX+labelWidth+12,y);write(ctx,value,metricX+labelWidth+38,y+1,18,650,'#9CE2FF');}
+          if(isSigma){diamond(ctx,metricX+labelWidth+12,y);write(ctx,value,metricX+labelWidth+38,y+1,18,650,'#F5F5F5');}
           else write(ctx,value,metricX+labelWidth+12,y+1,18,650);
           metricX+=metricWidth+26;
         }

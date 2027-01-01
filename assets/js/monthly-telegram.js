@@ -15,7 +15,7 @@
   const messages=(summary,links=new Map(),{provisional=false}={})=>{
     if(!summary || !summary.settled || summary.issues.length)return [];
     const label=art.monthLabel(summary.month),title=`📊 SIGMABET · ${label.toLocaleUpperCase('es-ES')}`;
-    const intro=[title,provisional?'Balance provisional':'Balance del mes','',`Balance: ${art.signed(summary.balance)} u`,`Yield: ${summary.yield===null?'—':art.signed(summary.yield)+' %'}`,`${summary.settled} apuestas cerradas · ${summary.wins} ganadas · ${summary.losses} perdidas · ${summary.voids} anuladas`,summary.pending?`${summary.pending} pendientes, excluidas del balance.`:'', '', 'RESUMEN DE APUESTAS'].filter((line,i,all)=>line!=='' || all[i-1]!=='').join('\n');
+    const intro=[title,provisional?'Balance provisional':summary.month.length===4?'Balance del año':'Balance del mes','',`Balance: ${art.signed(summary.balance)} u`,`Yield: ${summary.yield===null?'—':art.signed(summary.yield)+' %'}`,`${summary.settled} apuestas cerradas · ${summary.wins} ganadas · ${summary.losses} perdidas · ${summary.voids} anuladas`,summary.pending?`${summary.pending} pendientes, excluidas del balance.`:'', '', 'RESUMEN DE APUESTAS'].filter((line,i,all)=>line!=='' || all[i-1]!=='').join('\n');
     const blocks=summary.bets.map((row,index)=>{
       const state=data.status(row.resultado),labels={win:'✅ Ganada',loss:'❌ Perdida',void:'↩️ Anulada'};
       const profit=data.number(row.profit)??0;
@@ -59,12 +59,12 @@
   const generate=()=>{
     parts=messages(selected,links,options);page=Math.min(page,Math.max(0,parts.length-1));show();
     const invalid=root.querySelector('[aria-invalid="true"]');
-    $('[data-telegram-status]').textContent=invalid?'Revisa los enlaces señalados. Usa el enlace a un mensaje concreto de Telegram.':parts.length?`${parts.length===1?'Texto listo para copiar.':`Resumen dividido en ${parts.length} partes.`} Los enlaces vacíos se omiten.`:'Selecciona un mes con apuestas cerradas y datos válidos.';
+    $('[data-telegram-status]').textContent=invalid?'Revisa los enlaces señalados. Usa el enlace a un mensaje concreto de Telegram.':parts.length?`${parts.length===1?'Texto listo para copiar.':`Resumen dividido en ${parts.length} partes.`} Los enlaces vacíos se omiten.`:'Selecciona un periodo con apuestas cerradas y datos válidos.';
   };
   window.SigmaMonthlyTelegram={update(summary,settings={}){
     selected=summary;options=settings;page=0;
     const container=$('[data-telegram-bets]');container.replaceChildren();
-    if(!summary){const p=document.createElement('p');p.className='muted';p.textContent='Selecciona un mes con apuestas cerradas.';container.append(p);generate();return;}
+    if(!summary){const p=document.createElement('p');p.className='muted';p.textContent='Selecciona un periodo con apuestas cerradas.';container.append(p);generate();return;}
     summary.bets.forEach((row,index)=>{
       const wrapper=document.createElement('div');wrapper.className='telegram-bet';
       const title=document.createElement('strong');title.textContent=`${index+1}. ${data.dateKey(row.fecha).slice(8)}/${data.dateKey(row.fecha).slice(5,7)} · ${clean(row.partido)||'Apuesta'}`;

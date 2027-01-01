@@ -6,6 +6,11 @@
   directory = "netlify/functions"
 
 [[redirects]]
+  from = "/apuesta/:id/"
+  to = "/apuesta/index.html"
+  status = 200
+
+[[redirects]]
   from = "/api/registro"
   to = "/.netlify/functions/registro"
   status = 200

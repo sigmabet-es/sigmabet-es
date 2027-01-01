@@ -1,25 +1,17 @@
 import { age, gaming, warningSize } from './responsible-gaming.mjs';
 
-const key = 'sigmabet:aviso-juego:' + gaming.version;
-const cookie = 'sigma_aviso=' + gaming.version;
-function seen() {
-  if (gaming.frequency !== 'session') return false;
+const key = 'sigmabet:aviso-publico:' + gaming.version;
+
+function internalVisit() {
+  const navigation = performance.getEntriesByType('navigation')[0];
+  if (navigation?.type === 'reload') return false;
   try {
-    if (sessionStorage.getItem(key) === '1') return true;
-  } catch { /* The session cookie may still be available. */ }
-  try {
-    return document.cookie.split(';').some(value => value.trim() === cookie);
+    if (sessionStorage.getItem(key) !== '1') return false;
+    return navigation?.type === 'back_forward' ||
+      (document.referrer && new URL(document.referrer).origin === location.origin);
   } catch {
     return false;
   }
-}
-
-function remember() {
-  if (gaming.frequency !== 'session') return;
-  try { sessionStorage.setItem(key, '1'); } catch { /* The session cookie may still be available. */ }
-  try {
-    document.cookie = cookie + '; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
-  } catch { /* Storage restrictions can vary between browser contexts. */ }
 }
 
 async function nextModel() {
@@ -36,18 +28,8 @@ async function nextModel() {
 }
 
 async function show() {
-  if (seen() || !('HTMLDialogElement' in window)) return;
-  if (navigator.locks) {
-    await navigator.locks.request(key, openNotice);
-    return;
-  }
-  await openNotice();
-}
-
-async function openNotice() {
-  if (seen()) return;
+  if (/^\/admin(?:\/|$)/i.test(location.pathname) || internalVisit()) return;
   const model = await nextModel();
-  if (seen()) return;
   const dialog = document.createElement('dialog');
   dialog.className = 'dgoj-dialog';
   dialog.setAttribute('aria-label', 'Advertencia de juego seguro');
@@ -78,7 +60,6 @@ async function openNotice() {
     link.classList.add('dgoj-text-fallback');
     link.append(headline, support);
   }
-  if (seen()) return;
   const opener = document.activeElement;
   dialog.append(link, close);
   document.body.append(dialog);
@@ -87,10 +68,9 @@ async function openNotice() {
   const size = () => {
     const width = viewport?.width ?? document.documentElement.clientWidth;
     const height = viewport?.height ?? document.documentElement.clientHeight;
-    const buttonSize = 44;
-    const imageWidth = warningSize(width, height, model.height / model.width, 2 * buttonSize);
+    const closeSpace = 52;
+    const imageWidth = warningSize(width, height, model.height / model.width, 2 * closeSpace);
     link.style.width = imageWidth + 'px';
-    dialog.classList.toggle('dgoj-close-outside', (width - imageWidth) / 2 >= buttonSize + 8);
   };
   window.addEventListener('resize', size);
   viewport?.addEventListener('resize', size);
@@ -116,7 +96,7 @@ async function openNotice() {
   size();
   dialog.showModal();
   size();
-  remember();
+  try { sessionStorage.setItem(key, '1'); } catch { /* Se repetirá si el navegador bloquea el almacenamiento. */ }
   frame = requestAnimationFrame(onFrame);
 }
 

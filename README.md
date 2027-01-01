@@ -2,12 +2,15 @@
 
 Web oficial de SigmaBet.
 
-Apuestas de futbol con datos, analisis, stake recomendado y registro publico.
+Pronósticos de fútbol con análisis, estadísticas y registro público.
+
+La [guía del panel](docs/admin-acceso.md#apuestas-y-telegram-en-cloudflare) explica cómo publicar una ficha, preparar el mensaje de Telegram y abrir la demo local.
 
 ## Estructura publicada
 
 - `index.html`
 - `registro.html`
+- `apuesta/<referencia>/` (ficha individual)
 - `senal-sigma.html` (aviso de sección no disponible; sin oferta comercial)
 - `normas.html`
 - `juego-responsable.html`
@@ -32,17 +35,11 @@ La primera capa de inteligencia prepartido está preparada sin publicar partidos
 
 Para generar páginas reales, carga calendario confirmado en `data/prepartido/laliga.json` y ejecuta `node tools/build-prepartido.js`.
 
-## Registro y cache
+## Registro y caché
 
-El frontend consulta primero `/api/registro`. Ese endpoint:
+La portada y el historial consultan `/api/registro`. El servidor lee el CSV indicado por `SIGMABET_REGISTRY_CSV_URL`, valida las filas y calcula las métricas de las apuestas cerradas. Si falla la fuente, puede devolver la última respuesta válida que conserve en memoria. En ese caso la web indica que los datos están pendientes de actualización.
 
-- consulta la fuente CSV del registro;
-- valida las filas;
-- calcula las metricas principales;
-- guarda la ultima respuesta valida en cache de servidor/CDN;
-- devuelve la ultima version disponible si la fuente falla.
-
-La URL del CSV puede configurarse con `SIGMABET_REGISTRY_CSV_URL`. Si el hosting no ejecuta funciones serverless, el frontend conserva el CSV publico como respaldo.
+El Worker de Cloudflare añade la información de las fichas publicadas. Una copia estática de la web necesita el servicio del registro para cargar datos reales.
 
 ## Publicacion
 

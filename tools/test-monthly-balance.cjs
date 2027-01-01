@@ -16,6 +16,24 @@ assert.equal(summarize([{...rows[0],resultado:'Anulada',profit:'1'}],'2026-10').
 assert.equal(summarize([rows[3]],'2026-10').settled,0);assert.equal(summarize([rows[3]],'2026-10').balance,0);
 assert.throws(()=>parseCsv('Fecha,Apuesta,Resultado\n01/10/2026,Prueba,Ganado'),/Faltan/);
 assert.equal(parseCsv('\uFEFFFecha,Partido,Apuesta,Stake,Resultado,Profit\n01/10/2026,"Local, CF vs B",Victoria,1,Ganado,"1,15"')[0].profit,'1,15');
+const annual=summarize(rows,'2026');
+assert.equal(annual.settled,4);
+assert.equal(annual.monthlyBalances.length,12);
+assert.equal(annual.monthlyBalances[8],10);
+assert.equal(annual.monthlyBalances[9].toFixed(2),'-0.68');
+assert.equal(summarize([rows[3]],'2026').monthlyBalances[9],null);
+assert.equal(summarize([rows[2]],'2026').monthlyBalances[9],0);
+assert.equal(oct.monthlyBalances,undefined);
+assert.equal(annual.pending,1);
+assert.equal(annual.balance.toFixed(2),'9.32');
+assert.equal(annual.bets[0].fecha,'01/09/2026');
+assert.equal(annual.yield.toFixed(2),'66.57');
+assert.equal(oct.hitRate,50);
+assert.equal(summarize([rows[2]],'2026').hitRate,null);
+const rounded={...rows[0],acumulado:'0,31u'};
+assert.equal(summarize([rounded],'2026').points.at(-1),.31);
+assert.equal(summarize([rounded,rows[5]],'2026').balance,.32);
+assert.throws(()=>summarize(rows,'2026-13'));
 const drawn=[],strokes=[],clips=[];
 const context=new Proxy({stroke(){strokes.push(this.strokeStyle);},rect(x,y,w,h){clips.push({x,y,w,h});},measureText(text){return {width:String(text).length*65};},fillText(text){drawn.push(String(text));},createRadialGradient(){return {addColorStop(){}};},createLinearGradient(){return {addColorStop(){}};}},{get(target,key){return key in target?target[key]:()=>{};}});
 const artScope={window:{},document:{fonts:{ready:Promise.resolve()},createElement(){return {getContext(){return context;}};}}};vm.runInNewContext(fs.readFileSync('assets/js/monthly-balance-art.js','utf8'),artScope);
@@ -35,8 +53,18 @@ assert(parts.every(part=>part.endsWith('La ludopatía es un riesgo del juego.\nS
 const long=telegram.messages({...oct,bets:[{...oct.bets[0],apuesta:'Selección '.repeat(2000)}],settled:1});assert(long.length>1);assert(long.every(part=>part.length<=4096));
 console.log('Telegram: resultados y enlaces correctos, pendientes excluidas, enlaces ajenos rechazados y resúmenes largos divididos sin perder apuestas.');
 (async()=>{
+ await artScope.window.SigmaMonthlyArt.render(annual);
+ assert(drawn.includes('BALANCE ANUAL') && drawn.includes('2026') && drawn.includes('+9,32 u'));
+ assert(drawn.includes('Inicio del año · 0 u') && !drawn.includes('Septiembre'));
+ drawn.length=0;
+ strokes.length=0;
+ const grid=await artScope.window.SigmaMonthlyArt.render(annual,{byMonth:true});
+ assert.equal(grid.width,1350);assert.equal(grid.height,1080);
+ assert(['Mes a mes','2026','Enero','Septiembre','+10,00 u','Octubre','-0,68 u','Diciembre','—'].every(text=>drawn.includes(text)));
+ assert(!drawn.includes('YIELD') && !drawn.includes('+9,32 u') && !strokes.includes('#ff717d'));
+ assert(telegram.messages(annual)[0].includes('Balance del año'));
  for(const balance of [-.68,0,14.5]){
-  const canvas=await artScope.window.SigmaMonthlyArt.render({...oct,balance},{provisional:true});assert.equal(canvas.width,1080);assert.equal(canvas.height,1080);
+  const canvas=await artScope.window.SigmaMonthlyArt.render({...oct,balance},{provisional:true});assert.equal(canvas.width,1350);assert.equal(canvas.height,1080);
  }
  for(const points of [[0,-2,3,-1],[0,2,-3,1],[0,0,0]]){
   strokes.length=0;clips.length=0;
@@ -46,6 +74,6 @@ console.log('Telegram: resultados y enlaces correctos, pendientes excluidas, enl
   assert.equal(clips.length,2);
   assert.equal(clips[0].y+clips[0].h,clips[1].y,'Ambos recortes deben coincidir exactamente en el cero.');
  }
- assert(!drawn.some(text=>text.includes('PROVISIONAL')));assert(drawn.includes('ACIERTO'));assert(drawn.includes('33,3 %'));assert(drawn.includes('-0,68 u'));assert(drawn.includes('0,00 u'));assert(drawn.includes('+14,50 u'));assert(drawn.some(text=>text.includes('pendientes excluidas')));
- console.log('Balance mensual: meses y años aislados, pendientes excluidas, liquidaciones originales, nulos, duplicados, datos incompletos y PNG 1080 × 1080 correctos.');
+ assert(!drawn.some(text=>text.includes('PROVISIONAL')));assert(drawn.includes('ACIERTO'));assert(drawn.includes('50,0 %'));assert(drawn.includes('-0,68 u'));assert(drawn.includes('0,00 u'));assert(drawn.includes('+14,50 u'));assert(drawn.some(text=>text.includes('pendientes excluidas')));
+ console.log('Balance mensual: meses y años aislados, pendientes excluidas, liquidaciones originales, nulos, duplicados, datos incompletos y lienzo 1350 × 1080 correctos.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

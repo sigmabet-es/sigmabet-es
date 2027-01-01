@@ -83,6 +83,13 @@ test('DGOJ rotation shares one persistent sequence and only commits a publicatio
 });
 
 test('DGOJ band occupies exactly one fifth of every final image', async (t) => {
+  // Image se sustituye solo en este ensayo de geometría.
+  const previous = globalThis.Image;
+  globalThis.Image = class {
+    set src(url) { this.naturalWidth = [4268,2346,4688,3532][url.match(/line-(\d)/)[1]]; this.naturalHeight = 180; }
+    async decode() {}
+  };
+  t.after(() => { if (previous) globalThis.Image = previous; else delete globalThis.Image; });
   const { composeNotice } = await import('../../admin/aviso-dgoj/art.mjs');
   for (const [width, height] of [[1080, 1080], [1080, 1920], [1320, 781], [300, 240], [12000, 19000]]) {
     const rectangles = [];
@@ -147,4 +154,11 @@ test('All official web notices meet the 20% area target at the requested viewpor
       assert.ok(imageWidth * ratio + 62 <= height - 16);
     }
   }
+});
+
+test('No se exporta una imagen sin aviso, ni una asignación incorrecta', async () => {
+  const {composeNotice, finalizeNotice} = await import('../../admin/aviso-dgoj/art.mjs');
+  const canvas = { getContext: () => ({ fillRect() {}, drawImage() {} }) };
+  await assert.rejects(composeNotice({width:1080,height:1080}, 'demo', {canvas,index:3}), /desconocido/);
+  await assert.rejects(finalizeNotice(canvas), /no tiene un aviso/);
 });

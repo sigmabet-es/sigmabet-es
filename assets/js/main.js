@@ -127,7 +127,7 @@ if (signalNavLink || signalFeed) {
     const parsed = Number.parseFloat(
       String(value ?? "")
         .replace("%", "")
-        .replace("u", "")
+        .replace("u", "").replace("−", "-")
         .replace(",", ".")
         .replace(/[^\d.-]/g, "")
     );
@@ -533,38 +533,35 @@ if (signalNavLink || signalFeed) {
 
 const registry = document.querySelector("[data-registry]");
 
-if (registry) {
+if (registry) (async () => {
+  const { betCard } = await import("./bet-view.mjs");
+  const { registrySummary, resultBreakdown, registryPeriod } = await import("./registry-stats.mjs");
+  const { labels, newest, publicationId, registryIds, selections, dateLabel, status: state } = await import("./publication.mjs");
+  const initial = new URLSearchParams(location.search);
+  const rangeNav = registry.querySelector(".sb-ranges");
+  const ranges = rangeNav.querySelectorAll("[data-range]");
+  let preset = "all";
   const rowsTarget = registry.querySelector("[data-registry-rows]");
   const chartTarget = registry.querySelector("[data-registry-chart]");
   const countTarget = registry.querySelector("[data-registry-count]");
   const statusTarget = registry.querySelector("[data-registry-status]");
   const registryOverview = registry.querySelector(".registry-overview");
-  const filters = {
-    time: registry.querySelector('[data-filter="time"]'),
-    year: registry.querySelector('[data-filter="year"]'),
-    month: registry.querySelector('[data-filter="month"]'),
-    from: registry.querySelector('[data-filter="from"]'),
-    to: registry.querySelector('[data-filter="to"]'),
-  };
-  const customRange = registry.querySelector("[data-custom-range]");
-  const historyReset = registry.querySelector("[data-chart-history]");
+  const filters = {time:"custom", from:"", to:""};
   const summaryTargets = {
     total: registry.querySelector('[data-summary="total"]'),
     hit: registry.querySelector('[data-summary="hit"]'),
     balance: registry.querySelector('[data-summary="balance"]'),
     yield: registry.querySelector('[data-summary="yield"]'),
     avgOdd: registry.querySelector('[data-summary="avgOdd"]'),
-    avgStake: registry.querySelector('[data-summary="avgStake"]'),
-    winStreak: registry.querySelector('[data-summary="winStreak"]'),
-    lossStreak: registry.querySelector('[data-summary="lossStreak"]'),
-    updated: registry.querySelector('[data-summary="updated"]'),
   };
-  const registryWarningTarget = registry.querySelector("[data-registry-warning]");
+  let registrySource = "fresh";
   const apiUrl = registry.dataset.apiUrl?.trim();
   const sheetUrl = registry.dataset.sheetUrl?.trim();
   const refreshMs = Number(registry.dataset.refreshMs || 60000);
   const registryCacheKey = `sigmabet:registry:${apiUrl || sheetUrl || "default"}`;
   let registryRows = [];
+  let betIds = new Map();
+  let registryBalance;
   let registryUpdatedAt = "";
   let registryHasRenderedData = false;
   let registryHasTerminalError = false;
@@ -594,7 +591,7 @@ if (registry) {
     if (typeof value === "number") return value;
     const text = String(value ?? "")
       .replace("%", "")
-      .replace("u", "")
+      .replace("u", "").replace("−", "-")
       .replace(",", ".")
       .replace(/[^\d.-]/g, "");
     const parsed = Number.parseFloat(text);
@@ -602,68 +599,18 @@ if (registry) {
   };
   const hasNumber = (value) => Number.isFinite(numberFrom(value)) && String(value ?? "").trim() !== "";
 
+  const unitsFormatter = new Intl.NumberFormat("es-ES", {minimumFractionDigits:2, maximumFractionDigits:2});
   const formatUnits = (value) => {
     const number = numberFrom(value);
     const sign = number > 0 ? "+" : "";
-    return `${sign}${number.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} u`;
+    return `${sign}${unitsFormatter.format(number)} u`;
   };
 
-  const sigmaMarkup = (row) => {
-    const raw = String(row.valorSigma ?? "").trim();
-    // Conservar la escala de la hoja: no convertir valores sin unidad a porcentajes.
-    const label = raw ? raw.replace(/(\d)\.(?=\d)/g, "$1,") : "—";
-    return `<span class="registry-sigma" tabindex="0" aria-label="Valor Sigma ${escapeHtml(label)}" aria-describedby="sigma-value-tooltip"><svg class="sigma-diamond" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4h10l5 6-10 11L2 10 7 4Z"/><path d="m7 4 5 17 5-17M2 10h20M7 4l5 6 5-6"/></svg><b>${escapeHtml(label)}</b></span>`;
-  };
-
-  // Fuera de las tarjetas para evitar recortes por overflow o contain.
-  const sigmaTooltip = document.createElement("div");
-  sigmaTooltip.id = "sigma-value-tooltip";
-  sigmaTooltip.className = "sigma-value-tooltip";
-  sigmaTooltip.setAttribute("role", "tooltip");
-  sigmaTooltip.textContent = "Valor Sigma: ventaja estimada de la apuesta según nuestro análisis. No garantiza el resultado.";
-  sigmaTooltip.hidden = true;
-  document.body.append(sigmaTooltip);
-  let sigmaAnchor = null;
-  const hideSigmaTooltip = () => { sigmaTooltip.hidden = true; sigmaAnchor = null; };
-  const showSigmaTooltip = (anchor) => {
-    sigmaAnchor = anchor;
-    sigmaTooltip.hidden = false;
-    const bounds = anchor.getBoundingClientRect();
-    const box = sigmaTooltip.getBoundingClientRect();
-    const margin = 12;
-    const left = Math.max(margin, Math.min(bounds.left + bounds.width / 2 - box.width / 2, window.innerWidth - box.width - margin));
-    const below = bounds.bottom + 10;
-    const top = below + box.height <= window.innerHeight - margin ? below : Math.max(margin, bounds.top - box.height - 10);
-    sigmaTooltip.style.left = `${left}px`;
-    sigmaTooltip.style.top = `${top}px`;
-  };
-  registry.addEventListener("pointerover", (event) => {
-    const anchor = event.target.closest?.(".registry-sigma");
-    if (anchor && anchor !== sigmaAnchor) showSigmaTooltip(anchor);
-  });
-  registry.addEventListener("pointerout", (event) => {
-    const anchor = event.target.closest?.(".registry-sigma");
-    if (anchor && !anchor.contains(event.relatedTarget)) hideSigmaTooltip();
-  });
-  registry.addEventListener("focusin", (event) => {
-    const anchor = event.target.closest?.(".registry-sigma");
-    if (anchor) showSigmaTooltip(anchor);
-  });
-  registry.addEventListener("focusout", (event) => {
-    if (event.target.closest?.(".registry-sigma")) hideSigmaTooltip();
-  });
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") hideSigmaTooltip(); });
-  window.addEventListener("scroll", () => {
-    if (sigmaAnchor && document.activeElement === sigmaAnchor) showSigmaTooltip(sigmaAnchor);
-    else hideSigmaTooltip();
-  }, { passive: true, capture: true });
-  window.addEventListener("resize", hideSigmaTooltip, { passive: true });
-
-  const formatPercent = (value) => `${(value * 100).toFixed(2)}%`;
+  const formatPercent = (value) => formatPercentValue(value * 100);
 
   const formatOdd = (value) => displayText(value).replace(",", ".");
 
-  const formatPercentValue = (value) => `${value.toFixed(2)}%`;
+  const formatPercentValue = (value) => value.toFixed(2).replace(".", ",") + " %";
 
   const formatRegistryUpdatedAt = () =>
     new Intl.DateTimeFormat("es-ES", {
@@ -679,30 +626,28 @@ if (registry) {
 
   const setSummaryLoading = () => {
     setRegistryOverviewVisible(true);
-    Object.entries(summaryTargets).forEach(([key, target]) => {
+    Object.values(summaryTargets).forEach(target => {
       if (!target) return;
       target.className = "";
-      if (key === "updated") target.innerHTML = loadingMarkup;
-      else target.innerHTML = loadingMarkup;
+      target.innerHTML = loadingMarkup;
     });
   };
 
   const setSummaryUnavailable = () => {
     setRegistryOverviewVisible(true);
-    Object.entries(summaryTargets).forEach(([key, target]) => {
+    Object.values(summaryTargets).forEach(target => {
       if (!target) return;
       target.className = "";
-      target.textContent = key === "updated" ? "Sin datos" : "Sin datos";
+      target.textContent = "—";
     });
   };
 
   const setRegistryTerminalState = (message) => {
     registryHasTerminalError = true;
     setRegistryOverviewVisible(false);
-    updateStatus(message);
+    updateStatus(message, true);
     if (countTarget) countTarget.textContent = "";
-    if (rowsTarget) rowsTarget.innerHTML = `<div class="registry-ledger-empty">${escapeHtml(message)}</div>`;
-    if (registryWarningTarget) registryWarningTarget.hidden = true;
+    if (rowsTarget) rowsTarget.replaceChildren();
   };
 
   const parseDate = (value) => {
@@ -861,205 +806,349 @@ if (registry) {
       });
   };
 
-  const resultClass = (result) => {
-    const clean = normalize(result);
-    if (clean === "ganado" || clean === "verde") return "pill-win";
-    if (clean === "perdido" || clean === "rojo") return "pill-loss";
-    if (clean === "nulo") return "pill-null";
-    return "pill-pending";
-  };
+  const resultLabel = result => labels[state(result)];
+  const isSettled = row => state(row.resultado) !== "pending";
 
-  const resultLabel = (result) => {
-    const clean = normalize(result);
-    if (clean === "ganado" || clean === "verde") return "Ganado";
-    if (clean === "perdido" || clean === "rojo") return "Perdido";
-    if (clean === "nulo") return "Nulo";
-    if (clean === "pendiente") return "Pendiente";
-    return displayText(result, "Pendiente");
-  };
-
-  const typeClass = (type) => (normalize(type).includes("dorado") || normalize(type).includes("senal sigma") ? "pill-gold" : "pill-free");
-
-  const isSettled = (row) => !["", "pendiente"].includes(normalize(row.resultado));
-
-  const isWin = (row) => ["ganado", "verde", "win"].includes(normalize(row.resultado));
-
-  const isLoss = (row) => ["perdido", "rojo", "loss"].includes(normalize(row.resultado));
-
-  const pickParts = (value) =>
-    displayText(value, "")
-      .split(/\s+\+\s+|\r?\n+/)
-      .map((part) => part.trim())
-      .filter(Boolean);
-
-  const selectionStatus = (value) => {
-    const text = String(value || "").trim();
-    const clean = normalize(text);
-    if (!clean) return "";
-    if (/↩/u.test(text) || /\banulad[oa]\b/.test(clean)) return "Anulada";
-    if (/^[✅🟢✓✔]/u.test(text) || ["ganado", "ganada", "verde", "win", "acierto", "acertado", "acertada"].includes(clean)) {
-      return "Ganado";
+  const filterToggle = registry.querySelector(".sb-filter-toggle");
+  const periodPanel = registry.querySelector("#period-panel");
+  const periodSummary = registry.querySelector("[data-period-summary]");
+  const months = {selected:new Set(), labels:new Map()};
+  const days = periodPanel.querySelector(".sb-days");
+  const calendarTitle = periodPanel.querySelector("#calendar-month");
+  const selection = periodPanel.querySelector("#calendar-selection");
+  const dayLabel = new Intl.DateTimeFormat("es-ES", {dateStyle:"full"});
+  const monthLabel = new Intl.DateTimeFormat("es-ES", {month:"long",year:"numeric"});
+  const isoDay = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+  const localDay = key => new Date(key + "T12:00:00");
+  const validDay = key => /^\d{4}-\d{2}-\d{2}$/.test(key) && isoDay(localDay(key)) === key ? key : "";
+  const boundaries = periodPanel.querySelectorAll("[data-boundary]");
+  let calendarDate, startDay, endDay, pickingEnd;
+  // Solo durante esta visita, aunque se consulte un periodo rápido entre medias.
+  let lastRange = null;
+  function applyRange() {
+    if (!startDay || !endDay || startDay > endDay) return;
+    lastRange = {from:startDay, to:endDay};
+    if (preset === "custom" && filters.time === "custom" &&
+        filters.from === startDay && filters.to === endDay) return;
+    preset = "custom";
+    filters.time = "custom";
+    filters.from = startDay;
+    filters.to = endDay;
+    months.selected.clear();
+    applyFilters();
+  }
+  for (const control of boundaries) {
+    const isEnd = control.dataset.boundary === "end";
+    function activate() {
+      pickingEnd = isEnd;
+      const chosen = isEnd ? endDay : startDay;
+      if (chosen) calendarDate = localDay(chosen);
+      drawCalendar();
     }
-    if (/^[❌🔴✕✖]/u.test(text) || ["perdido", "perdida", "rojo", "loss", "fallo", "fallado", "fallada"].includes(clean)) {
-      return "Perdido";
+    control.addEventListener("focus", activate);
+    control.addEventListener("click", () => {
+      if (pickingEnd !== isEnd) activate();
+    });
+    control.addEventListener("input", () => {
+      const raw = control.value;
+      if (/^\d{8}$/.test(raw)) {
+        control.value = raw.slice(0,2) + "/" + raw.slice(2,4) + "/" + raw.slice(4);
+      }
+      const key = validDay(control.value.split("/").reverse().join("-"));
+      if (isEnd) endDay = key;
+      else startDay = key;
+      pickingEnd = key && !(isEnd ? startDay : endDay) ? !isEnd : isEnd;
+      if (key) {
+        calendarDate = localDay(key);
+        drawCalendar();
+      } else paintSelection();
+      applyRange();
+    });
+  }
+  function paintSelection() {
+    for (const button of days.children) {
+      const key = button.dataset.day;
+      const edge = key === startDay || key === endDay;
+      const between = Boolean(startDay && key > startDay && key < endDay);
+      button.classList.toggle("endpoint", edge);
+      button.classList.toggle("in-range", between);
+      button.setAttribute("aria-pressed", String(edge || between));
     }
-    if (/^[➖⚪🟡]/u.test(text) || ["nulo", "void", "push", "cancelado", "cancelada"].includes(clean)) {
-      return "Nulo";
+    let invalid = false;
+    for (const control of boundaries) {
+      const isEnd = control.dataset.boundary === "end";
+      const value = isEnd ? endDay : startDay;
+      const error = !value && control.value.length > 0 &&
+        (control.value.length === 10 || control !== document.activeElement);
+      control.parentElement.classList.toggle("is-active", isEnd === pickingEnd);
+      control.setAttribute("aria-invalid", String(error));
+      invalid ||= error;
     }
-    if (["pendiente", "pending", "por jugar"].includes(clean)) return "Pendiente";
-
-    if (/(^|\b)(ganado|ganada|verde|win|acierto|acertado|acertada)(\b|$)/.test(clean)) return "Ganado";
-    if (/(^|\b)(perdido|perdida|rojo|loss|fallo|fallado|fallada)(\b|$)/.test(clean)) return "Perdido";
-    if (/(^|\b)(nulo|void|push|cancelado|cancelada)(\b|$)/.test(clean)) return "Nulo";
-    if (/(^|\b)(pendiente|pending|por jugar)(\b|$)/.test(clean)) return "Pendiente";
-    return "";
-  };
-
-  const stripSelectionStatus = (value) => {
-    let text = displayText(value, "");
-    text = text.replace(/^\s*↩\uFE0F?\s*|\s*↩\uFE0F?\s*$/gu, "");
-    text = text.replace(/^[✅🟢✓✔❌🔴✕✖➖⚪🟡]\s*/u, "");
-    text = text.replace(/^\s*(ganado|ganada|verde|win|acierto|acertado|acertada|perdido|perdida|rojo|loss|fallo|fallado|fallada|nulo|void|push|anulado|anulada|cancelado|cancelada|pendiente|pending|por jugar)\s*[-:|·–—]\s*/i, "");
-    text = text.replace(/\s*[-:|·–—]\s*(ganado|ganada|verde|win|acierto|acertado|acertada|perdido|perdida|rojo|loss|fallo|fallado|fallada|nulo|void|push|anulado|anulada|cancelado|cancelada|pendiente|pending|por jugar)\s*$/i, "");
-    text = text.replace(/\s*\((ganado|ganada|verde|win|acierto|acertado|acertada|perdido|perdida|rojo|loss|fallo|fallado|fallada|nulo|void|push|anulado|anulada|cancelado|cancelada|pendiente|pending|por jugar)\)\s*$/i, "");
-    return text.trim();
-  };
-
-  const selectionParts = (pickValue, statusValue) => {
-    const picks = pickParts(pickValue);
-    let rawStatuses = pickParts(statusValue);
-    const symbols = String(statusValue || "").replace(/\uFE0F/g, "");
-    if (/^[✅🟢✓✔❌🔴✕✖➖⚪🟡↩\s+;,|]+$/u.test(symbols)) rawStatuses = symbols.match(/[✅🟢✓✔❌🔴✕✖➖⚪🟡↩]/gu) || [];
-    const hasUsefulStatuses = rawStatuses.some((part) => selectionStatus(part) || stripSelectionStatus(part) !== part);
-
-    if (rawStatuses.length && hasUsefulStatuses) {
-      return (picks.length ? picks : rawStatuses.map(stripSelectionStatus)).map((pick, index) => {
-        const statusChunk = rawStatuses[index] || "";
-        const stripped = stripSelectionStatus(statusChunk);
-        return {
-          text: stripped && stripped !== statusChunk && !selectionStatus(statusChunk) ? stripped : pick,
-          status: selectionStatus(statusChunk),
-        };
+    const reversed = Boolean(startDay && endDay && startDay > endDay);
+    selection.classList.toggle("is-invalid", invalid || reversed);
+    selection.textContent = invalid ? "Escribe una fecha válida (dd/mm/aaaa)."
+      : reversed ? "El fin no puede ser anterior al inicio."
+      : startDay && endDay ? "Periodo seleccionado"
+      : pickingEnd ? "Selecciona la fecha de fin" : "Selecciona la fecha de inicio";
+  }
+  function drawCalendar(focusDay = false) {
+    const year = calendarDate.getFullYear(), month = calendarDate.getMonth();
+    const first = new Date(year, month, 1, 12);
+    const offset = (first.getDay()+6)%7;
+    const label = monthLabel.format(first).replace(" de ", " ");
+    calendarTitle.textContent = label[0].toUpperCase()+label.slice(1);
+    const today = isoDay(new Date());
+    const current = isoDay(calendarDate);
+    const cells = Array.from({length:42}, (_,i) => {
+      const date = new Date(year,month,1-offset+i,12);
+      const key = isoDay(date);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.day = key;
+      button.textContent = date.getDate();
+      button.tabIndex = key === current ? 0 : -1;
+      button.classList.toggle("outside",date.getMonth() !== month);
+      button.setAttribute("aria-label",dayLabel.format(date));
+      if (key === today) button.setAttribute("aria-current","date");
+      return button;
+    });
+    days.replaceChildren(...cells);
+    paintSelection();
+    if (focusDay) days.querySelector('[tabindex="0"]').focus({preventScroll:true});
+  }
+  function moveMonth(delta, focusDay) {
+    const day = calendarDate.getDate();
+    calendarDate.setDate(1);
+    calendarDate.setMonth(calendarDate.getMonth()+delta);
+    const last = new Date(calendarDate.getFullYear(),calendarDate.getMonth()+1,0).getDate();
+    calendarDate.setDate(Math.min(day,last));
+    drawCalendar(focusDay);
+  }
+  for (const button of periodPanel.querySelectorAll("[data-shift]")) {
+    button.addEventListener("click", () => moveMonth(Number(button.dataset.shift),false));
+  }
+  days.addEventListener("keydown", event => {
+    const offsets = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7};
+    if (event.key === "PageUp" || event.key === "PageDown") {
+      event.preventDefault();
+      moveMonth(event.key === "PageUp" ? -1 : 1,true);
+    } else if (Object.hasOwn(offsets,event.key)) {
+      event.preventDefault();
+      calendarDate.setDate(calendarDate.getDate()+offsets[event.key]);
+      drawCalendar(true);
+    }
+  });
+  days.addEventListener("click", event => {
+    const button = event.target.closest("[data-day]");
+    if (!button) return;
+    const key = button.dataset.day;
+    if (pickingEnd) endDay = key;
+    else startDay = key;
+    boundaries[pickingEnd ? 1 : 0].value = shortDate(key);
+    pickingEnd = !pickingEnd;
+    calendarDate = localDay(key);
+    if (button.classList.contains("outside")) drawCalendar(true);
+    else {
+      days.querySelector('[tabindex="0"]').tabIndex = -1;
+      button.tabIndex = 0;
+      paintSelection();
+    }
+    applyRange();
+  });
+  function setPanelOpen(open) {
+    filterToggle.setAttribute("aria-expanded", String(open));
+    periodPanel.hidden = !open;
+    if (!open) return;
+    startDay = lastRange?.from || "";
+    endDay = lastRange?.to || "";
+    boundaries[0].value = shortDate(startDay);
+    boundaries[1].value = shortDate(endDay);
+    pickingEnd = false;
+    calendarDate = startDay ? localDay(startDay) : new Date();
+    applyRange();
+    periodPanel.scrollTop = 0;
+    drawCalendar(true);
+    periodPanel.scrollIntoView({block:"nearest", behavior:"instant"});
+  }
+  function dismissPeriod() {
+    setPanelOpen(false);
+    filterToggle.focus({preventScroll:true});
+  }
+  filterToggle.addEventListener("click", () => setPanelOpen(periodPanel.hidden));
+  periodPanel.querySelector("[data-close-period]").addEventListener("click", dismissPeriod);
+  periodPanel.querySelector("[data-new-range]").addEventListener("click", () => {
+    startDay = endDay = "";
+    periodPanel.reset();
+    boundaries[0].focus({preventScroll:true});
+  });
+  periodPanel.addEventListener("submit", event => event.preventDefault());
+  periodPanel.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || !event.target.matches("[data-boundary]")) return;
+    event.preventDefault();
+    if (startDay && endDay && startDay <= endDay) dismissPeriod();
+    else boundaries[startDay ? 1 : 0].focus();
+  });
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted && performance.getEntriesByType("navigation")[0]?.type !== "back_forward") return;
+    lastRange = null;
+    setPanelOpen(false);
+    if (initial.has("desde") || initial.has("hasta") || (preset === "custom" && filters.time === "custom")) {
+      setPreset("all");
+      applyFilters();
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (!periodPanel.hidden && event.key === "Escape") dismissPeriod();
+  });
+  function closeOutside(event) {
+    if (!periodPanel.hidden && !periodPanel.contains(event.target) && !filterToggle.contains(event.target)) setPanelOpen(false);
+  }
+  document.addEventListener("pointerdown", closeOutside);
+  document.addEventListener("focusin", closeOutside);
+  const shortDate = value => value.split("-").reverse().join("/");
+  const monthTitle = key => months.labels.get(key).replace(" de ", " ");
+  function updatePeriodSummary(tags) {
+    if (!months.labels.size) {
+      periodSummary.textContent = "";
+      return;
+    }
+    const selected = tags.filter(([kind]) => kind === "month").map(([,key]) => key).sort();
+    const dates = tags.find(([kind]) => kind === "dates");
+    let period;
+    if (selected.length) {
+      const consecutive = selected.every((key,index) => {
+        if (!index) return true;
+        const [year, month] = selected[index-1].split("-").map(Number);
+        return key === (month === 12 ? (year+1) + "-01" : year + "-" + String(month+1).padStart(2,"0"));
       });
+      period = consecutive && selected.length > 1
+        ? monthTitle(selected[0]) + " – " + monthTitle(selected.at(-1))
+        : selected.map(monthTitle).join(", ");
+    } else if (dates) {
+      period = dates[2];
+    } else {
+      const keys = [...months.labels.keys()].sort();
+      period = monthTitle(keys[0]);
+      if (keys.length > 1) period += " – " + monthTitle(keys.at(-1));
     }
+    const parts = tags.length ? [period] : ["Histórico completo", period];
+    if (periodSummary.textContent === parts.join(" · ")) return;
+    const lead = document.createElement("strong");
+    lead.textContent = parts[0];
+    periodSummary.replaceChildren(lead, ...parts.slice(1).map(text => " · " + text));
+  }
 
-    return picks.map((pick) => ({ text: stripSelectionStatus(pick), status: selectionStatus(pick) }));
-  };
-
-  const sharePickText = (row) => {
-    const status = resultLabel(row.resultado);
-    const profit = formatUnits(row.profit);
-    const isPendingRow = ["", "pendiente"].includes(normalize(row.resultado));
-    const lines = [
-      "SigmaBet | Apuesta registrada",
-      `${displayText(row.partido, "Partido")} · ${displayText(row.competition, "Competición")}`,
-      `Apuesta: ${isPendingRow ? "Disponible en el Telegram gratuito" : displayText(row.apuesta, "No disponible")}`,
-      `Cuota: ${displayText(row.cuota)} · Stake: ${displayText(row.stake)}`,
-      `Resultado: ${status} · Unidades: ${profit}`,
-      "+18 | Juego responsable. No hay apuestas seguras.",
-    ];
-    return lines.join("\n");
-  };
-
-  const updateCustomRangeVisibility = () => {
-    const isCustom = filters.time?.value === "custom";
-    if (customRange) customRange.hidden = !isCustom;
-    const monthRange = registry.querySelector("[data-month-range]");
-    if (monthRange) monthRange.hidden = filters.time?.value !== "month";
-    if (historyReset) historyReset.hidden = (filters.time?.value || "Todos") === "Todos";
-  };
+  function updatePeriodControls() {
+    const isCustom = filters.time === "custom";
+    const byMonth = filters.time === "month";
+    const tags = [];
+    const keys = [...months.selected];
+    if (byMonth) for (const key of keys) tags.push(["month",key,months.labels.get(key)]);
+    const from = shortDate(filters.from);
+    const to = shortDate(filters.to);
+    if (isCustom && (from || to)) tags.unshift(["dates","", from && to ? from + " – " + to : from ? "Desde " + from : "Hasta " + to]);
+    updatePeriodSummary(tags);
+    if (!tags.length) preset = "all";
+    for (const button of ranges) button.setAttribute("aria-pressed", String(button.dataset.range === preset));
+    filterToggle.classList.toggle("is-selected", preset === "custom");
+    const activeIndex = [...ranges].findIndex(button => button.dataset.range === preset);
+    if (activeIndex >= 0) rangeNav.style.setProperty("--active-index", activeIndex);
+  }
 
   const rowMatchesTime = (row) => {
-    const value = filters.time?.value || "Todos";
-    if (value === "Todos") return true;
+    if (preset === "all") return true;
+    const value = filters.time;
 
     const date = parseDate(row.fecha);
     if (!date) return false;
 
     if (value === "month") {
       const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-      return filters.month?.value === key;
+      return !months.selected.size || months.selected.has(key);
     }
 
     if (value === "custom") {
-      const from = filters.from?.value ? new Date(`${filters.from.value}T00:00:00`) : null;
-      const to = filters.to?.value ? new Date(`${filters.to.value}T23:59:59`) : null;
+      const from = filters.from ? new Date(`${filters.from}T00:00:00`) : null;
+      const to = filters.to ? new Date(`${filters.to}T23:59:59`) : null;
       return (!from || date >= from) && (!to || date <= to);
     }
 
     return true;
   };
 
-  const rowMatchesFilters = (row) => rowMatchesTime(row);
-
-  const streakStats = (rows) => {
-    const ordered = [...rows].sort((a, b) => (parseDate(a.fecha) || 0) - (parseDate(b.fecha) || 0));
-    let currentType = "";
-    let currentCount = 0;
-    let bestWins = 0;
-    let worstLosses = 0;
-
-    ordered.forEach((row) => {
-      const type = isWin(row) ? "win" : isLoss(row) ? "loss" : "";
-      if (!type) return;
-      currentCount = type === currentType ? currentCount + 1 : 1;
-      currentType = type;
-      if (type === "win") bestWins = Math.max(bestWins, currentCount);
-      if (type === "loss") worstLosses = Math.max(worstLosses, currentCount);
-    });
-
-    return { bestWins, worstLosses };
-  };
+  const tone = n => n >= .005 ? "is-positive" : n <= -.005 ? "is-negative" : "";
+  const signed = n => formatUnits(Math.abs(n) < .005 ? 0 : n);
+  const shares = registry.querySelector("[data-shares]");
 
   const renderSummary = (rows) => {
-    const settled = rows.filter(isSettled);
-    const balance = rows.reduce((sum, row) => sum + numberFrom(row.profit), 0);
-    const stake = settled.reduce((sum, row) => {
-      const stakeValue = numberFrom(row.stake);
-      return sum + (stakeValue || 1);
-    }, 0);
-    const yieldValue = stake ? balance / stake : 0;
-    const wins = settled.filter(isWin).length;
-    const hitRate = settled.length ? (wins / settled.length) * 100 : 0;
-    const avgOdd = settled.length
-      ? settled.reduce((sum, row) => sum + numberFrom(row.cuota), 0) / settled.length
-      : 0;
-    const avgStake = settled.length ? stake / settled.length : 0;
-    const streaks = streakStats(settled);
-    const balanceClass = balance > 0 ? "is-positive" : balance < 0 ? "is-negative" : "";
-
-    if (!settled.length) {
-      setSummaryUnavailable();
-    } else {
+    const data = rows.filter(isSettled).map(row => ({
+      state:state(row.resultado), stake:numberFrom(row.stake) || 1,
+      odd:numberFrom(row.cuota), profit:numberFrom(row.profit)
+    }));
+    const s = registrySummary(data, rows.length === registryRows.length ? registryBalance : null);
+    if (!s.total) setSummaryUnavailable();
+    else {
       setRegistryOverviewVisible(true);
-      if (summaryTargets.total) summaryTargets.total.textContent = String(settled.length);
-      if (summaryTargets.hit) summaryTargets.hit.textContent = formatPercentValue(hitRate);
-      if (summaryTargets.balance) summaryTargets.balance.textContent = formatUnits(balance);
-      if (summaryTargets.yield) summaryTargets.yield.textContent = formatPercent(yieldValue);
-      if (summaryTargets.avgOdd) summaryTargets.avgOdd.textContent = avgOdd.toFixed(2);
-      if (summaryTargets.avgStake) summaryTargets.avgStake.textContent = `${avgStake.toFixed(2)} u`;
-      if (summaryTargets.winStreak) summaryTargets.winStreak.textContent = `${streaks.bestWins} ${streaks.bestWins === 1 ? "ganada" : "ganadas"}`;
-      if (summaryTargets.lossStreak) summaryTargets.lossStreak.textContent = `${streaks.worstLosses} ${streaks.worstLosses === 1 ? "perdida" : "perdidas"}`;
-      if (summaryTargets.winStreak) summaryTargets.winStreak.className = streaks.bestWins ? "is-positive" : "";
-      if (summaryTargets.lossStreak) summaryTargets.lossStreak.className = streaks.worstLosses ? "is-negative" : "";
+      summaryTargets.hit.textContent = s.hit === null ? "—" : formatPercent(s.hit);
+      summaryTargets.balance.textContent = signed(s.balance);
+      summaryTargets.yield.textContent = s.yield === null ? "—" : formatPercent(s.yield);
+      summaryTargets.avgOdd.textContent = unitsFormatter.format(s.avgOdd);
+      summaryTargets.balance.className = tone(s.balance);
+      summaryTargets.yield.className = tone(s.balance);
     }
-    if (summaryTargets.balance) {
-      summaryTargets.balance.className = balanceClass;
-    }
-    if (summaryTargets.yield) {
-      summaryTargets.yield.className = yieldValue > 0 ? "is-positive" : yieldValue < 0 ? "is-negative" : "";
-    }
-    if (summaryTargets.updated) {
-      summaryTargets.updated.textContent = registryUpdatedAt ? formatRegistryUpdatedAt() : "Sin datos";
-    }
+    summaryTargets.total.textContent = s.total;
+    shares.textContent = s.total ? resultBreakdown(s).map(({label,count,share}) => {
+      const name = count === 1 ? label.slice(0,-1) : label;
+      return `${count} ${name.toLowerCase()} (${formatPercent(share)})`;
+    }).join("\n") : "";
   };
 
+  let helpButton, pinned = false, hideTimer;
+  function closeHelp() {
+    clearTimeout(hideTimer);
+    if (!helpButton) return;
+    helpButton.nextElementSibling.hidden = true;
+    helpButton.setAttribute("aria-expanded","false");
+    helpButton = null;
+    pinned = false;
+  }
+  function showHelp(button, pin = false) {
+    clearTimeout(hideTimer);
+    if (button === helpButton) { pinned ||= pin; return; }
+    closeHelp();
+    helpButton = button;
+    pinned = pin;
+    const bubble = button.nextElementSibling;
+    button.setAttribute("aria-expanded","true");
+    bubble.hidden = false;
+    const rect = button.getBoundingClientRect();
+    const left = Math.min(innerWidth-bubble.offsetWidth-12, Math.max(12,rect.left+rect.width/2-bubble.offsetWidth/2));
+    bubble.style.left = left + "px";
+    bubble.style.top = (rect.bottom + bubble.offsetHeight + 20 < innerHeight ? rect.bottom + 5 : Math.max(8,rect.top-bubble.offsetHeight-5)) + "px";
+  }
+  for (const button of registry.querySelectorAll(".sb-stat-info")) {
+    button.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") showHelp(button); });
+    button.addEventListener("focus", () => { if (button.matches(":focus-visible")) showHelp(button); });
+    button.addEventListener("click", () => pinned && button === helpButton ? closeHelp() : showHelp(button,true));
+    button.parentElement.addEventListener("pointerleave", () => {
+      if (!pinned && button === helpButton) hideTimer = setTimeout(closeHelp,180);
+    });
+    button.nextElementSibling.addEventListener("pointerenter", () => clearTimeout(hideTimer));
+    button.addEventListener("blur", () => { if (button === helpButton) closeHelp(); });
+  }
+  document.addEventListener("pointerdown", e => { if (helpButton && !helpButton.parentElement.contains(e.target)) closeHelp(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeHelp(); });
+  window.addEventListener("scroll",closeHelp,{passive:true});
+  window.addEventListener("resize",closeHelp);
+
+  let chartEvents;
   const renderRegistryChart = (rows) => {
+    chartEvents?.abort();
     if (!chartTarget) return;
 
     const settled = rows.filter(isSettled).sort((a, b) => (parseDate(a.fecha) || 0) - (parseDate(b.fecha) || 0));
     if (!settled.length) {
-      chartTarget.innerHTML = '<div class="chart-empty-state">Todavía no existen apuestas cerradas en este periodo.</div>';
+      chartTarget.innerHTML = '<div class="chart-empty-state">No hay apuestas cerradas en este período.</div>';
       return;
     }
 
@@ -1068,6 +1157,7 @@ if (registry) {
       balance += numberFrom(row.profit);
       return balance;
     });
+    if (rows.length === registryRows.length && Number.isFinite(registryBalance)) points[points.length - 1] = registryBalance;
     const values = points.length ? [0, ...points] : [0, 0];
     const dataMin = Math.min(...values, 0);
     const dataMax = Math.max(...values, 0);
@@ -1090,19 +1180,7 @@ if (registry) {
       x: padX + innerW * index / Math.max(1, values.length - 1),
       y: padY + innerH - ((value - min) / range) * innerH,
     }));
-    const betSegments = settled.map((row, index) => {
-      const from = coords[index];
-      const to = coords[index + 1];
-      const profit = numberFrom(row.profit);
-      const cumulative = to?.value ?? 0;
-      return {
-        row,
-        from,
-        to,
-        type: profit >= 0 ? "positive" : "negative",
-        cumulative,
-      };
-    });
+    const canInspect = settled.length <= 150;
     // El eje avanza por apuesta: cada mes ocupa el tramo de sus operaciones.
     const monthBands = [];
     settled.forEach((row, index) => {
@@ -1125,7 +1203,7 @@ if (registry) {
       const label = band.date.toLocaleDateString("es-ES", { month: "short", year: "numeric" }).replace(".", "");
       const tone = band.profit > 0 ? "is-positive" : band.profit < 0 ? "is-negative" : "";
       const monthKey = `${band.date.getFullYear()}-${String(band.date.getMonth() + 1).padStart(2, "0")}`;
-      const selected = filters.time?.value === "month" && filters.month?.value === monthKey;
+      const selected = filters.time === "month" && months.selected.has(monthKey);
       return `<button type="button" class="chart-month-label" data-chart-month="${monthKey}" aria-pressed="${selected}" aria-label="${escapeHtml(`Ver ${fullLabel}, resultado mensual ${formatUnits(band.profit)}`)}" style="left:${band.start / width * 100}%;width:${(band.end - band.start) / width * 100}%" title="${escapeHtml(`Ver ${fullLabel}`)}"><span>${escapeHtml(label)}</span><strong class="${tone}">(${escapeHtml(formatUnits(band.profit))})</strong></button>`;
     }).join("");
     const zeroY = padY + innerH - ((0 - min) / range) * innerH;
@@ -1157,336 +1235,303 @@ if (registry) {
       }
     }
 
-    const betDetailMarkup = (segment) => {
-      const status = resultLabel(segment.row.resultado);
-      const statusClass = normalize(status).replace(/\s+/g, "-");
-      const profit = formatUnits(segment.row.profit);
-      const profitValue = numberFrom(segment.row.profit);
-      const profitClass = profitValue > 0 ? "chart-bet-profit-positive" : profitValue < 0 ? "chart-bet-profit-negative" : "";
-      const selections = selectionParts(segment.row.apuesta, segment.row.resultadoSelecciones);
-      const context = displayText(segment.row.competition || segment.row.competicion || segment.row.liga, "Registro de apuestas");
-      return `
-        <div class="chart-bet-meta-row">
-          <span>${escapeHtml(displayText(segment.row.fecha, ""))}</span>
-          <i class="chart-result-pill chart-result-${escapeHtml(statusClass)}">${escapeHtml(status)}</i>
+    // Un trazado compuesto por color evita aplicar un filtro SVG por apuesta.
+    const paths = (items, kind) => ["positive", "negative"].map(type => {
+      const d = items.filter(item => item.type === type).map(item => item.d).join(" ");
+      return d ? `<path class="chart-${kind} chart-${kind}-${type}" d="${d}"/>` : "";
+    }).join("");
+    const betDetailMarkup = (row, index, tone, betNumber) => {
+      const parts = selections(row);
+      const lines = parts.length ? parts : [{text: row.apuesta}];
+      const icons = {win:"M3 8l3 3 7-7", loss:"M4 4l8 8m0-8-8 8", void:"M3 8h10"};
+      const icon = state => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${icons[state] || icons.void}"/></svg>`;
+      const date = dateLabel(row.fecha);
+      return `<div class="tip-meta">
+          <div><strong>${icon(tone)}${escapeHtml(resultLabel(row.resultado))}</strong>
+          <span>${escapeHtml(date)} · ${betNumber}</span></div>
+          <b>${escapeHtml(formatUnits(row.profit))}</b>
         </div>
-        <div class="chart-bet-main">
-          <p>${escapeHtml(context)}</p>
-          <strong>${escapeHtml(displayText(segment.row.partido, "Apuesta"))}</strong>
-        </div>
-        <ul class="chart-selection-list">
-          ${(selections.length ? selections : [{ text: segment.row.apuesta || "Apuesta registrada", status }])
-            .map((selection) => {
-              const selectionStatusLabel = resultLabel(selection.status || "Pendiente");
-              const selectionClass = normalize(selectionStatusLabel).replace(/\s+/g, "-");
-              return `<li class="chart-selection-${escapeHtml(selectionClass)}"><span class="selection-copy">${escapeHtml(selection.text)}</span>${selection.status === "Anulada" ? '<small class="selection-void-label">Anulada</small>' : `<span class="sr-only">${escapeHtml(selectionStatusLabel)}</span>`}</li>`;
-            }).join("")}
-        </ul>
-        <dl class="chart-bet-metrics">
-          <div><dt>${segment.row.cuotaAjustada ? "Cuota final" : "Cuota"}</dt><dd>${adjustedOddMarkup(segment.row, formatOdd, escapeHtml)}</dd></div>
-          <div class="chart-bet-sigma"><dt>Valor Sigma</dt><dd><b><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4h10l5 6-10 11L2 10 7 4Z"/><path d="m7 4 5 17 5-17M2 10h20M7 4l5 6 5-6"/></svg>${escapeHtml(String(segment.row.valorSigma ?? "").trim().replace(/(\d)\.(?=\d)/g, "$1,") || "—")}</b></dd></div>
-          <div><dt>Stake</dt><dd>${escapeHtml(displayText(segment.row.stake, "1u"))}</dd></div>
-          <div><dt>Resultado</dt><dd class="${profitClass}">${escapeHtml(profit)}</dd></div>
+        <div class="tip-match">${escapeHtml(displayText(row.partido, "Apuesta"))}</div>
+        <div class="tip-league">${escapeHtml(row.competition || row.competicion || row.liga || "")}</div>
+        <ul>${lines.map(part => `<li data-state="${escapeHtml(part.state || "")}">${icon(part.state)}<span>${part.state === "void" ? `<s>${escapeHtml(part.text)}</s> · Anulada` : escapeHtml(part.text)}</span></li>`).join("")}</ul>
+        <dl>
+          <div><dt>${row.cuotaAjustada ? "Cuota final" : "Cuota"}</dt><dd>${adjustedOddMarkup(row, value => formatOdd(value).replace(".", ","), escapeHtml)}</dd></div>
+          <div><dt>Stake</dt><dd>${escapeHtml(displayText(row.stake, "1u").replace(/\s*u$/i," u"))}</dd></div>
+          <div><dt>Valor Sigma</dt><dd>${escapeHtml(String(row.valorSigma || "—").replace(".", ","))}</dd></div>
         </dl>
-      `;
+        <div class="tip-balance"><span>Acumulado</span>${escapeHtml(formatUnits(values[index]))} <i>→</i> <b>${escapeHtml(formatUnits(values[index+1]))}</b></div>`;
     };
-    const calloutPosition = (segment) => {
-      const source = segment.to;
-      const placeRight = source.x < width * 0.55;
-      const cardW = 220;
-      const cardH = 106;
-      const cardX = placeRight ? Math.min(source.x + 22, width - cardW - 18) : Math.max(source.x - cardW - 22, 18);
-      const cardY =
-        source.y < height * 0.52
-          ? Math.min(source.y + 16, height - cardH - 18)
-          : Math.max(source.y - cardH - 16, 18);
-      const anchorX = placeRight ? cardX : cardX + cardW;
-      const anchorY = cardY + 34;
-      const startX = source.x + (placeRight ? 7 : -7);
-      const elbowX = anchorX + (placeRight ? -14 : 14);
-
-      return {
-        style: `--callout-left:${((cardX / width) * 100).toFixed(2)}%; --callout-top:${((cardY / height) * 100).toFixed(2)}%;`,
-        connector: `M${startX.toFixed(1)} ${source.y.toFixed(1)} H${elbowX.toFixed(1)} V${anchorY.toFixed(1)} H${anchorX.toFixed(1)}`,
-      };
-    };
-    const enableChartCallout = window.matchMedia("(min-width: 761px)").matches;
     chartTarget.innerHTML = `
       <div class="registry-chart-layout">
         <div class="registry-chart-plot" data-chart-plot style="min-width:${Math.max(320, monthBands.length * 112)}px">
-          <svg viewBox="0 0 640 240" role="img" aria-label="Evolución de unidades">
+          <svg viewBox="0 0 640 240" role="${canInspect ? "group" : "img"}" aria-label="Evolución de unidades">
             ${scaleTicks.map((value) => {
               const y = padY + innerH * (max - value) / range;
               return `<path class="chart-grid-line" d="M${padX} ${y} H${width - padX}"></path><text class="chart-scale-label" x="${width - padX + 5}" y="${y}" dominant-baseline="middle">${escapeHtml(value.toLocaleString("es-ES", { maximumFractionDigits: 0 }))} u</text>`;
             }).join("")}
             <g class="chart-months">${monthMarkup}</g>
             <path class="chart-zero-line" d="M${padX} ${zeroY.toFixed(1)} H${width - padX}"></path>
-            ${areas.map((area) => `<path class="chart-area chart-area-${area.type}" d="${area.d}"></path>`).join("")}
-            ${segments.map((segment) => `<path class="chart-line chart-line-${segment.type}" d="${segment.d}"></path>`).join("")}
-            ${
-              enableChartCallout
-                ? `<g class="chart-bet-layer">
-                    ${betSegments
-                      .map((segment, index) => {
-                        const d = `M${point(segment.from)} L${point(segment.to)}`;
-                        const status = resultLabel(segment.row.resultado);
-                        const profit = formatUnits(segment.row.profit);
-                        const title = `${displayText(segment.row.fecha, "")} · ${displayText(segment.row.partido, "Apuesta")}`;
-                        const description = `${displayText(segment.row.apuesta, "Apuesta registrada")} · ${status} · ${profit}`;
-                        return `
-                          <g class="chart-bet-segment chart-bet-${segment.type}" data-chart-bet-index="${index}" tabindex="0" role="button" aria-label="${escapeHtml(`${title}. ${description}`)}">
-                            <path class="chart-bet-hit" d="${d}"></path>
-                            <path class="chart-bet-focus" d="${d}"></path>
-                            <circle class="chart-bet-point" cx="${segment.to.x.toFixed(1)}" cy="${segment.to.y.toFixed(1)}" r="4"></circle>
-                          </g>
-                        `;
-                      })
-                      .join("")}
-                  </g>`
-                : ""
-            }
+            ${paths(areas, "area")}
+            ${paths(segments, "line")}
+            ${canInspect ? `<g class="month-guide" visibility="hidden" aria-hidden="true">
+              <line y1="${padY}" y2="${height-padY}" vector-effect="non-scaling-stroke"/>
+              <path class="segment-edge" vector-effect="non-scaling-stroke"/>
+              <path class="segment-highlight" vector-effect="non-scaling-stroke"/>
+              <circle class="segment-end" r="4" vector-effect="non-scaling-stroke"/>
+            </g>
+            <rect class="month-hit" x="${padX}" y="${padY}" width="${innerW}" height="${innerH}" fill="transparent"
+              tabindex="0" role="slider" aria-label="Apuestas del periodo" aria-valuemin="1" aria-valuemax="${settled.length}" aria-valuenow="1"/>` : ""}
           </svg>
           <div class="chart-month-axis" aria-label="Meses del registro">${monthAxisMarkup}</div>
           <p class="chart-month-caption">Resultado mensual · unidades (u)</p>
         </div>
-        <aside class="chart-bet-card chart-bet-card-side chart-callout-card is-hidden" data-chart-bet-detail aria-hidden="true">
-        </aside>
+        ${canInspect ? '<aside class="month-tip" data-chart-bet-detail hidden aria-hidden="true"></aside>' : ""}
       </div>
     `;
-
-    const plotTarget = chartTarget.querySelector("[data-chart-plot]");
-    const detailTarget = chartTarget.querySelector("[data-chart-bet-detail]");
-    const hideDetail = () => {
-      if (!detailTarget) return;
-      detailTarget.classList.add("is-hidden");
-      detailTarget.setAttribute("aria-hidden", "true");
+    if (!canInspect) return;
+    const hit = chartTarget.querySelector(".month-hit");
+    const guide = chartTarget.querySelector(".month-guide");
+    const tip = chartTarget.querySelector("[data-chart-bet-detail]");
+    const end = guide.querySelector(".segment-end");
+    const strokes = guide.querySelectorAll("path");
+    let active = -1;
+    let leftThreshold, rightThreshold;
+    let selected = 0;
+    let pending, frame, pointerX, dismissed = false;
+    const details = new Map();
+    const cancelPending = () => {
+      clearTimeout(pending);
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
     };
-    if (!enableChartCallout) {
-      hideDetail();
-      return;
-    }
-    const positionDetail = (event) => {
-      if (!plotTarget || !detailTarget) return;
-      const anchor = event?.currentTarget?.getBoundingClientRect() || plotTarget.getBoundingClientRect();
-      const pointerX = event?.type?.startsWith("mouse") ? event.clientX : (anchor.left + anchor.right) / 2;
-      const pointerY = event?.type?.startsWith("mouse") ? event.clientY : (anchor.top + anchor.bottom) / 2;
-      const margin = 16, gap = 28;
-      const viewportWidth = document.documentElement.clientWidth;
-      const viewportHeight = window.innerHeight;
-      detailTarget.style.removeProperty("max-height");
-      const card = detailTarget.getBoundingClientRect();
-      const clampX = x => Math.max(margin, Math.min(x, viewportWidth - card.width - margin));
-      const clampY = y => Math.max(margin, Math.min(y, viewportHeight - card.height - margin));
-      let left, top;
-      detailTarget.style.right = "auto";
-      // La mayor parte de la tarjeta queda por encima del cursor, a un lado.
-      if (pointerX + gap + card.width <= viewportWidth - margin) {
-        left = pointerX + gap;
-        top = clampY(pointerY - card.height + 44);
-      } else if (pointerX - gap - card.width >= margin) {
-        // Anclar el borde derecho directamente al cursor evita diferencias de anchura.
-        detailTarget.style.right = `${viewportWidth - pointerX + gap}px`;
-        top = clampY(pointerY - card.height + 44);
-      } else {
-        left = clampX(pointerX - card.width / 2);
-        const above = Math.max(0, pointerY - gap - margin);
-        const below = Math.max(0, viewportHeight - pointerY - gap - margin);
-        if (above >= card.height || above >= below) {
-          detailTarget.style.maxHeight = `${Math.max(1, above)}px`;
-          top = Math.max(margin, pointerY - gap - Math.min(card.height, above));
-        } else {
-          detailTarget.style.maxHeight = `${Math.max(1, below)}px`;
-          top = pointerY + gap;
-        }
-      }
-      detailTarget.style.left = left === undefined ? "auto" : `${left}px`;
-      detailTarget.style.top = `${top}px`;
+    const hide = () => {
+      cancelPending();
+      active = -1;
+      tip.hidden = true;
+      delete tip.dataset.side;
+      guide.setAttribute("visibility", "hidden");
     };
-    chartTarget.querySelectorAll("[data-chart-bet-index]").forEach((node) => {
-      const segment = betSegments[Number(node.dataset.chartBetIndex)];
-      const setActiveSegment = (event) => {
-        if (!segment || !detailTarget) return;
-        detailTarget.classList.remove("is-hidden");
-        detailTarget.setAttribute("aria-hidden", "false");
-        detailTarget.classList.toggle("chart-bet-positive", segment.type === "positive");
-        detailTarget.classList.toggle("chart-bet-negative", segment.type === "negative");
-        detailTarget.innerHTML = betDetailMarkup(segment);
-        positionDetail(event);
-      };
-      node.addEventListener("mouseenter", setActiveSegment);
-      node.addEventListener("mousemove", positionDetail);
-      node.addEventListener("mouseleave", hideDetail);
-      node.addEventListener("focus", setActiveSegment);
-      node.addEventListener("blur", hideDetail);
-    });
-    plotTarget?.addEventListener("mousemove", (event) => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (!target?.closest("[data-chart-bet-index], [data-chart-bet-detail]")) {
-        hideDetail();
+    const show = (index, bounds = hit.getBoundingClientRect()) => {
+      if (active === index || hit.tabIndex < 0 || !bounds.width) return;
+      const row = settled[index];
+      const betNumber = betIds.get(row);
+      const {x,y} = coords[index + 1];
+      active = selected = index;
+      const profit = numberFrom(row.profit);
+      const tone = profit > 0 ? "win" : profit < 0 ? "loss" : "void";
+      guide.setAttribute("transform", `translate(${x} 0)`);
+      guide.setAttribute("visibility", "visible");
+      const previous = coords[index];
+      const dx = previous.x - x;
+      end.setAttribute("cy", y);
+      strokes.forEach(path => path.setAttribute("d", `M${dx} ${previous.y} L0 ${y}`));
+      guide.dataset.tone = tip.dataset.tone = tone;
+      hit.setAttribute("aria-valuenow", index + 1);
+      hit.setAttribute("aria-valuetext", `Apuesta con ID ${betNumber}, ${row.fecha}, ${row.partido}, ${row.apuesta}, ${resultLabel(row.resultado)}, ${formatUnits(row.profit)}, acumulado ${formatUnits(points[index])}`);
+      if (!details.has(index)) {
+        const card = document.createElement("div");
+        card.innerHTML = betDetailMarkup(row, index, tone, betNumber);
+        details.set(index, card);
       }
+      tip.replaceChildren(details.get(index));
+      tip.hidden = false;
+      // Cambiar de lado solo cuando el tramo se acerque a la ficha.
+      if (x >= rightThreshold) tip.dataset.side = "left";
+      else if (previous.x <= leftThreshold) tip.dataset.side = "right";
+      else if (!tip.dataset.side) tip.dataset.side = x < (leftThreshold + rightThreshold)/2 ? "right" : "left";
+      tip.scrollTop = 0;
+    };
+    const followPointer = () => {
+      frame = 0;
+      const box = hit.getBoundingClientRect();
+      if (!box.width) return;
+      const position = (pointerX-box.left) / box.width * settled.length;
+      show(Math.max(0, Math.min(settled.length-1, Math.ceil(position)-1)), box);
+    };
+    hit.addEventListener("pointermove", event => {
+      if (event.pointerType === "touch" || dismissed) return;
+      clearTimeout(pending);
+      pointerX = event.clientX;
+      if (!frame) frame = requestAnimationFrame(followPointer);
     });
-    plotTarget?.addEventListener("mouseleave", hideDetail);
-    plotTarget?.querySelector(":scope > svg")?.addEventListener("mouseleave", hideDetail);
-  };
+    // Dar tiempo para cruzar desde el trazo hasta la ficha, sin cambiar la selección.
+    const leave = event => {
+      dismissed = false;
+      cancelPending();
+      if (event.relatedTarget === hit || tip.contains(event.relatedTarget)) return;
+      pending = setTimeout(hide, 220);
+    };
+    hit.addEventListener("pointerleave", leave);
+    tip.addEventListener("pointerenter", cancelPending);
+    tip.addEventListener("pointerleave", leave);
+    hit.addEventListener("pointercancel", hide);
+    hit.addEventListener("focus", () => show(selected));
+    hit.addEventListener("blur", () => { if (!tip.matches(":hover")) hide(); });
+    hit.addEventListener("keydown", event => {
 
-  const renderRows = (visibleRows, emptyMessage = "No hay apuestas que coincidan con los filtros seleccionados.", target = rowsTarget, updateCount = true) => {
-    if (!target) return;
-    if (countTarget && updateCount) {
-      countTarget.textContent = `${visibleRows.length} ${visibleRows.length === 1 ? "apuesta" : "apuestas"}`;
-    }
-
-    if (!visibleRows.length) {
-      target.innerHTML = `<div class="registry-ledger-empty">${escapeHtml(emptyMessage)}</div>`;
-      return;
-    }
-
-    target.innerHTML = visibleRows
-      .map((row) => {
-        const profit = numberFrom(row.profit);
-        const profitClass = profit > 0 ? "profit-positive" : profit < 0 ? "profit-negative" : "";
-        const statusLabel = resultLabel(row.resultado);
-        const isPendingRow = ["", "pendiente"].includes(normalize(row.resultado));
-        const rowClass = `registry-row-${normalize(statusLabel).replace(/\s+/g, "-")}`;
-        const statusIconPath = rowClass === "registry-row-ganado"
-          ? "m5 12 4 4L19 6"
-          : rowClass === "registry-row-perdido" ? "m6 6 12 12M18 6 6 18" : "M5 12h14";
-        const timeline = isPendingRow ? [] : selectionParts(row.apuesta, row.resultadoSelecciones);
-        if (isPendingRow) {
-          return `
-            <article class="registry-ledger-item registry-row-pendiente registry-pending-card">
-              <div class="pending-telegram-banner">
-                <svg class="pending-telegram-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M21.7 3.4 18.5 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L5.8 13.6.8 12c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.2.5Z"></path>
-                </svg>
-                <span>Apuesta en Telegram gratuito.</span>
-                <a class="pending-telegram-action" href="${TELEGRAM_URL}" target="_blank" rel="noreferrer">Acceder</a>
-              </div>
-              <div class="registry-pending-inner">
-                <div class="registry-ledger-main">
-                  <span class="registry-date">${escapeHtml(row.fecha)}</span>
-                  <strong class="registry-event">${escapeHtml(row.partido)}</strong>
-                  <span class="registry-competition">${escapeHtml(row.competition)}</span>
-                </div>
-                <div class="registry-pending-metrics"><span class="pending-status-pill">Pendiente</span></div>
-              </div>
-            </article>
-          `;
-        }
-
-        return `
-          <details class="registry-ledger-item bet-card ${rowClass}${row.cuotaAjustada ? " has-adjusted-odd" : ""}">
-            <summary>
-              <div class="registry-ledger-content">
-                <div class="registry-ledger-main">
-                  <span class="registry-date">${escapeHtml(row.fecha)}</span>
-                  <strong class="registry-event">${escapeHtml(row.partido)}</strong>
-                  <span class="registry-competition">${escapeHtml(row.competition)}</span>
-                </div>
-                <div class="registry-ledger-meta">
-                  <span>Cuota <b>${adjustedOddMarkup(row, formatOdd, escapeHtml)}</b></span>
-                  <span>Stake <b>${escapeHtml(row.stake)}</b></span>
-                  <span class="bet-card-sigma"><span class="bet-metric-label">Valor Sigma</span>${sigmaMarkup(row)}</span>
-                </div>
-              </div>
-              <div class="registry-ledger-result">
-                <span class="pill ${resultClass(row.resultado)}"><svg class="bet-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${statusIconPath}"></path></svg>${escapeHtml(statusLabel)}</span>
-                <strong class="registry-profit ${profitClass}">${formatUnits(row.profit)}</strong>
-                <span class="pending-toggle"></span>
-              </div>
-            </summary>
-            <div class="registry-ledger-expanded">
-              ${
-                isPendingRow
-                  ? `
-                    <p class="registry-expanded-label">Apuesta pendiente</p>
-                    <div class="pending-telegram-note">
-                      <span>Apuesta en Telegram gratuito.</span>
-                      <a href="${TELEGRAM_URL}" target="_blank" rel="noreferrer">Acceder</a>
-                    </div>
-                  `
-                  : `
-                    <p class="registry-expanded-label">Apuesta registrada</p>
-                    ${row.cuotaAjustada ? `<p class="registry-void-note">↩ Cuota recalculada por selección anulada</p>` : ""}
-                    <div class="pick-timeline">
-                      ${(timeline.length ? timeline : [{ text: row.apuesta || "Apuesta registrada", status: "" }])
-                        .map((part) => {
-                          const selectionLabel = resultLabel(part.status);
-                          const selectionClass = part.status ? normalize(selectionLabel).replace(/\s+/g, "-") : "sin-resultado";
-                          return `
-                            <div class="pick-step selection-${selectionClass}">
-                              <span class="selection-copy">${escapeHtml(part.text)}</span>${part.status === "Anulada" ? '<small class="selection-void-label">Anulada</small>' : ""}
-                            </div>
-                          `;
-                        })
-                        .join("")}
-                    </div>
-                  `
-              }
-            </div>
-          </details>
-        `;
-      })
-      .join("");
+      const next = {ArrowLeft:selected-1, ArrowDown:selected-1, ArrowRight:selected+1, ArrowUp:selected+1, Home:0, End:settled.length-1}[event.key];
+      if (!Number.isInteger(next)) return;
+      event.preventDefault();
+      cancelPending();
+      show(Math.max(0, Math.min(settled.length-1, next)));
+    });
+    chartEvents = new AbortController();
+    const {signal} = chartEvents;
+    signal.addEventListener("abort", cancelPending);
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && active >= 0) {
+        dismissed = hit.matches(":hover");
+        hide();
+      }
+    }, {signal});
+    window.addEventListener("scroll", event => {
+      if (event.target !== tip && document.activeElement !== hit) hide();
+    }, {capture:true, passive:true, signal});
+    // Medir solo el área de los trazos, sin contar márgenes ni etiquetas.
+    const svg = hit.ownerSVGElement;
+    const minStepPx = 8;
+    const updateDensity = () => {
+      hide();
+      const plot = hit.getBoundingClientRect();
+      const layout = tip.parentElement.getBoundingClientRect();
+      const enabled = plot.width >= settled.length * minStepPx;
+      if (enabled) {
+        const toChartX = fraction => padX + (layout.left + fraction * layout.width - plot.left) * innerW / plot.width;
+        leftThreshold = toChartX(.44);
+        rightThreshold = toChartX(.56);
+      }
+      hit.setAttribute("visibility", enabled ? "visible" : "hidden");
+      hit.setAttribute("tabindex", enabled ? "0" : "-1");
+      svg.setAttribute("role", enabled ? "group" : "img");
+    };
+    updateDensity();
+    const observer = new ResizeObserver(updateDensity);
+    observer.observe(svg);
+    signal.addEventListener("abort", () => observer.disconnect());
+    window.addEventListener("resize", updateDensity, {signal});
+    window.addEventListener("blur", hide, {signal});
   };
 
   const updateMonthOptions = () => {
-    if (!filters.month || !filters.year) return;
-    const selected = filters.month.value;
-    const selectedYear = filters.year.value;
-    const months = new Map();
-    registryRows.forEach((row) => {
+    const dates = new Map();
+    for (const row of registryRows) {
       const date = parseDate(row.fecha);
-      if (!date) return;
-      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-      months.set(key, date.toLocaleDateString("es-ES", { month: "long" }));
-    });
-    const years = [...new Set([...months.keys()].map((key) => key.slice(0, 4)))].sort().reverse();
-    filters.year.replaceChildren(...years.map((year) => new Option(year, year)));
-    if (years.includes(selectedYear)) filters.year.value = selectedYear;
-    const options = [...months].filter(([key]) => key.startsWith(`${filters.year.value}-`)).sort(([a], [b]) => b.localeCompare(a));
-    filters.month.replaceChildren(...options.map(([key, label]) => new Option(label.charAt(0).toUpperCase() + label.slice(1), key)));
-    if (options.some(([key]) => key === selected)) filters.month.value = selected;
-    if (!months.size) filters.month.append(new Option("Sin datos", ""));
-    filters.month.disabled = filters.year.disabled = !months.size;
+      if (!date) continue;
+      const key = date.getFullYear() + "-" + String(date.getMonth()+1).padStart(2,"0");
+      if (dates.has(key)) continue;
+      const label = date.toLocaleDateString("es-ES", {month:"long",year:"numeric"});
+      dates.set(key,label[0].toUpperCase()+label.slice(1));
+    }
+    months.labels = dates;
+    for (const key of months.selected) if (!dates.has(key)) months.selected.delete(key);
   };
 
   const historyMore = registry.querySelector("[data-history-more]");
-  let historyLimit = 20;
-  const renderHistory = () => {
-    hideSigmaTooltip();
-    const periodRows = registryRows.filter(rowMatchesFilters);
-    const pending = periodRows.filter((row) => !isSettled(row)).reverse();
-    const pendingSection = registry.querySelector("[data-pending-section]");
-    if (pendingSection) {
-      pendingSection.hidden = !pending.length;
-      registry.querySelector("[data-pending-count]").textContent = `${pending.length} abiertas`;
-      renderRows(pending, "", registry.querySelector("[data-pending-rows]"), false);
+  const params = () => {
+    const p = new URLSearchParams();
+    if (filters.time === "month") for (const key of months.selected) p.append("mes", key);
+    if (registryPeriod(preset)) p.set("periodo",preset);
+    else if (preset === "custom" && filters.time === "custom") {
+      p.set("desde", filters.from);
+      p.set("hasta", filters.to);
     }
-    const rows = periodRows.filter(isSettled).reverse();
-    renderRows(rows.slice(0, historyLimit), "No hay apuestas cerradas en el periodo seleccionado.", rowsTarget, false);
-    if (countTarget) countTarget.textContent = `${Math.min(historyLimit, rows.length)} de ${rows.length} apuestas`;
-    if (historyMore) historyMore.hidden = rows.length <= historyLimit;
+    if (historyLimit > 20) p.set("limite", historyLimit);
+    return p;
   };
-  historyMore?.addEventListener("click", () => { historyLimit += 20; renderHistory(); });
+  let historyLimit = Math.min(1000, Math.max(20, Number.parseInt(initial.get("limite"), 10) || 20));
+  function setPreset(key) {
+    const range = registryPeriod(key);
+    preset = range ? key : "all";
+    filters.time = "custom";
+    months.selected.clear();
+    filters.from = range?.from || "";
+    filters.to = range?.to || "";
+  }
+  let periodEdited = false;
+  const restoreFilters = () => {
+    if (periodEdited) return;
+    if (registryPeriod(initial.get("periodo"))) {
+      setPreset(initial.get("periodo"));
+      return;
+    }
+    preset = "custom";
+    for (const key of initial.getAll("mes")) if (months.labels.has(key)) months.selected.add(key);
+    if (months.selected.size) {
+      filters.time = "month";
+    } else if (initial.has("desde") || initial.has("hasta")) {
+      filters.time = "custom";
+      filters.from = validDay(initial.get("desde"));
+      filters.to = validDay(initial.get("hasta"));
+      if (filters.from && filters.to && filters.from <= filters.to) {
+        lastRange = {from:filters.from, to:filters.to};
+      }
+    }
+  };
+  const cards = new WeakMap();
+  const pendingTarget = registry.querySelector("[data-pending-rows]");
+  let closedPeriod = [], pendingPeriod = [];
+  function cardFor(row, context) {
+    let entry = cards.get(row);
+    if (!entry) {
+      const node = document.createElement("div");
+      node.id = "bet-" + publicationId(row);
+      node.innerHTML = betCard(row, {link:true, registryCard:isSettled(row)});
+      const link = node.querySelector("a.sb-action");
+      entry = {node, link, path:link?.getAttribute("href")};
+      cards.set(row, entry);
+    }
+    if (entry.link && entry.context !== context) {
+      entry.link.setAttribute("href", entry.path + context);
+      entry.context = context;
+    }
+    return entry.node;
+  }
+  function renderHistory(append = false) {
+    const context = "?registro=" + encodeURIComponent(params().toString());
+    const visible = closedPeriod.slice(0, historyLimit);
+    const nodes = visible.map(row => cardFor(row, context));
+    const pending = pendingPeriod.map(row => cardFor(row, context));
+    if (!append) pendingTarget.replaceChildren(...pending);
+    if (append) rowsTarget.append(...nodes.slice(rowsTarget.childElementCount));
+    else if (!nodes.length) rowsTarget.innerHTML = '<div class="registry-ledger-empty">No hay apuestas cerradas en este período.</div>';
+    else rowsTarget.replaceChildren(...nodes);
+    const total = closedPeriod.length;
+    countTarget.textContent = visible.length < total
+      ? `Mostrando ${visible.length} de ${total} apuestas`
+      : total === 1 ? "1 apuesta" : `${total} apuestas`;
+    historyMore.hidden = closedPeriod.length <= historyLimit;
+  }
+  historyMore.addEventListener("click", () => { historyLimit += 20; renderHistory(true); });
 
-  const renderRegistryView = ({ source = "fresh" } = {}) => {
-    const filteredRows = registryRows.filter(rowMatchesFilters);
+  const renderRegistryView = ({ source = registrySource } = {}) => {
+    registrySource = source;
+    const filteredRows = registryRows.filter(rowMatchesTime);
     const settledRows = filteredRows.filter(isSettled);
     renderSummary(filteredRows);
     renderRegistryChart(filteredRows);
+    closedPeriod = settledRows.reverse().sort(newest);
+    pendingPeriod = filteredRows.filter(row => !isSettled(row)).reverse().sort(newest);
+    registry.querySelector("[data-pending-section]").hidden = !pendingPeriod.length;
+    registry.querySelector("[data-pending-count]").textContent = String(pendingPeriod.length);
     renderHistory();
+    renderRegistryStatus(source);
+  };
 
+  const renderRegistryStatus = source => {
+    registrySource = source;
+
+    const date = formatRegistryUpdatedAt();
     if (source === "stale") {
-      updateStatus("No hemos podido actualizar el registro. Se muestran los últimos datos disponibles.");
-    } else if (settledRows.length) {
-      updateStatus(`Se muestran datos. Última actualización: ${formatRegistryUpdatedAt()}.`);
+      updateStatus(`Última sincronización · ${date}. Puede haber resultados pendientes de actualizar.`, true);
     } else {
-      updateStatus("Todavía no existen apuestas cerradas en este periodo.");
+      updateStatus(`Actualizado · ${date}`);
     }
   };
 
-  const updateStatus = (message) => {
-    if (statusTarget) statusTarget.textContent = message;
+  const updateStatus = (message, warning = false) => {
+    if (!statusTarget) return;
+    statusTarget.classList.toggle("data-warning", warning);
+    if (statusTarget.textContent !== message) statusTarget.textContent = message;
   };
 
   const loadRegistryDataset = async () => {
@@ -1502,6 +1547,7 @@ if (registry) {
         if (!Array.isArray(payload.rows)) throw new Error("La API no devolvió filas válidas.");
         return {
           rows: payload.rows,
+          balance: payload.summary?.balance,
           updatedAt: payload.updatedAt || new Date().toISOString(),
           source: payload.source === "stale" ? "stale" : "fresh",
         };
@@ -1522,6 +1568,8 @@ if (registry) {
     };
   };
 
+  const readingRegistry = () => !periodPanel.hidden || registry.querySelector(".sb-card:focus-within, .registry-chart:focus-within, .month-tip:not([hidden])");
+  let lastSnapshot;
   const loadRegistry = async () => {
     if (!apiUrl && !sheetUrl) {
       setRegistryTerminalState("El registro no está disponible temporalmente. Inténtalo de nuevo más tarde.");
@@ -1529,29 +1577,54 @@ if (registry) {
     }
 
     try {
-      updateStatus("Actualizando el registro…");
+      if (!registryHasRenderedData) updateStatus("Actualizando el registro…");
       if (!registryHasRenderedData) setSummaryLoading();
-      if (registryWarningTarget) registryWarningTarget.hidden = true;
       const dataset = await loadRegistryDataset();
+      if (registryHasRenderedData && readingRegistry()) return;
+      const rolling = registryPeriod(preset);
+      if (rolling && rolling.to !== filters.to) {
+        setPreset(preset);
+        lastSnapshot = null;
+      }
+      const snapshot = JSON.stringify(dataset.rows);
+      if (snapshot === lastSnapshot && !registryHasTerminalError && registryBalance === dataset.balance) {
+        registryUpdatedAt = dataset.updatedAt;
+        renderRegistryStatus(dataset.source);
+        return;
+      }
       registryRows = dataset.rows.map(applyVoidAdjustment);
+      betIds = registryIds(registryRows);
       updateMonthOptions();
+      const firstLoad = !registryHasRenderedData;
+      if (firstLoad) restoreFilters();
+      registryBalance = dataset.balance;
       registryUpdatedAt = dataset.updatedAt;
-      publicDatasetCache.set(registryCacheKey, { rows: registryRows, updatedAt: registryUpdatedAt });
-      updateCustomRangeVisibility();
+      publicDatasetCache.set(registryCacheKey, { rows: registryRows, balance: registryBalance, updatedAt: registryUpdatedAt });
+      updatePeriodControls();
       registryHasRenderedData = true;
       registryHasTerminalError = false;
       renderRegistryView({ source: dataset.source });
-      if (dataset.source === "stale" && registryWarningTarget) registryWarningTarget.hidden = false;
+      lastSnapshot = snapshot;
+      if (firstLoad && location.hash.startsWith("#bet-")) {
+        document.getElementById(location.hash.slice(1))?.scrollIntoView({block: "center"});
+      }
     } catch (error) {
+      if (registryHasRenderedData && !registryHasTerminalError && lastSnapshot) {
+        renderRegistryStatus("stale");
+        return;
+      }
       const cached = publicDatasetCache.get(registryCacheKey);
       if (cached?.rows?.length) {
         registryRows = cached.rows.map(applyVoidAdjustment);
+        betIds = registryIds(registryRows);
         updateMonthOptions();
+        if (!registryHasRenderedData) restoreFilters();
+        updatePeriodControls();
+        registryBalance = cached.balance;
         registryUpdatedAt = cached.updatedAt;
         registryHasRenderedData = true;
         registryHasTerminalError = false;
         renderRegistryView({ source: "stale" });
-        if (registryWarningTarget) registryWarningTarget.hidden = false;
       } else {
         setRegistryTerminalState("El registro no está disponible temporalmente. Inténtalo de nuevo más tarde.");
       }
@@ -1560,15 +1633,13 @@ if (registry) {
 
   const selectChartMonth = (monthKey) => {
     if (registryHasTerminalError || !/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) return;
-    if (!filters.time || !filters.year || !filters.month) return;
-    // Reconstruir primero los meses del año pulsado, incluso si cambia el año.
-    filters.year.value = monthKey.slice(0, 4);
-    updateMonthOptions();
-    filters.month.value = monthKey;
-    filters.time.value = "month";
-    historyLimit = 20;
-    updateCustomRangeVisibility();
-    renderRegistryView();
+    if (!months.labels.has(monthKey)) return;
+    months.selected.clear();
+    months.selected.add(monthKey);
+    preset = "custom";
+    filters.from = filters.to = "";
+    filters.time = "month";
+    applyFilters();
     chartTarget.querySelector(`[data-chart-month="${monthKey}"]`)?.focus({ preventScroll: true });
   };
 
@@ -1577,647 +1648,34 @@ if (registry) {
     const monthButton = event.target.closest("[data-chart-month]");
     if (monthButton) selectChartMonth(monthButton.dataset.chartMonth);
   });
-  historyReset?.addEventListener("click", () => {
-    if (registryHasTerminalError || !filters.time) return;
-    filters.time.value = "Todos";
+
+  for (const button of ranges) button.addEventListener("click", () => {
+    setPanelOpen(false);
+    setPreset(button.dataset.range);
+    applyFilters();
+  });
+
+  function applyFilters() {
+    if (registryHasTerminalError) return;
+    periodEdited = true;
     historyLimit = 20;
-    updateCustomRangeVisibility();
-    renderRegistryView();
-    filters.time.focus({ preventScroll: true });
-  });
-
-  Object.values(filters).forEach((filter) => {
-    filter?.addEventListener("change", () => {
-      if (registryHasTerminalError) return;
-      historyLimit = 20;
-      if (filter === filters.year) updateMonthOptions();
-      updateCustomRangeVisibility();
-      renderRegistryView();
-    });
-  });
-
-  updateCustomRangeVisibility();
+    updatePeriodControls();
+    if (registryHasRenderedData) renderRegistryView();
+    if (location.protocol !== "file:") {
+      const url = new URL(location.href);
+      for (const key of ["mes","desde","hasta","periodo","estado","competicion","q","limite"]) url.searchParams.delete(key);
+      for (const [key,value] of params()) url.searchParams.append(key,value);
+      if (url.hash.startsWith("#bet-")) url.hash = "";
+      history.replaceState(history.state, "", url);
+    }
+  }
+  updatePeriodControls();
+  rangeNav.inert = false;
   loadRegistry();
   if (refreshMs > 0) {
-    window.setInterval(loadRegistry, refreshMs);
+    window.setInterval(() => { if (!document.hidden && !readingRegistry()) loadRegistry(); }, refreshMs);
   }
-}
-
-const homeFeed = document.querySelector("[data-home-feed]");
-
-if (homeFeed) {
-  const apiUrl = homeFeed.dataset.apiUrl?.trim();
-  const sheetUrl = homeFeed.dataset.sheetUrl?.trim();
-  const refreshMs = Number(homeFeed.dataset.refreshMs || 60000);
-  const pendingTarget = homeFeed.querySelector("[data-latest-bets]");
-  const chartTarget = homeFeed.querySelector("[data-performance-chart]");
-  const statusTarget = homeFeed.querySelector("[data-home-status]");
-  const updatedTarget = homeFeed.querySelector("[data-home-updated]");
-  const warningTarget = homeFeed.querySelector("[data-home-warning]");
-  const rangeTarget = homeFeed.querySelector("[data-home-range]");
-  const customRangeTarget = homeFeed.querySelector("[data-home-custom-range]");
-  const customDateTargets = {
-    from: homeFeed.querySelector('[data-home-date="from"]'),
-    to: homeFeed.querySelector('[data-home-date="to"]'),
-  };
-  const statTargets = {
-    settled: homeFeed.querySelector('[data-home-stat="settled"]'),
-    hit: homeFeed.querySelector('[data-home-stat="hit"]'),
-    balance: homeFeed.querySelector('[data-home-stat="balance"]'),
-    yield: homeFeed.querySelector('[data-home-stat="yield"]'),
-    avgOdd: homeFeed.querySelector('[data-home-stat="avgOdd"]'),
-    avgStake: homeFeed.querySelector('[data-home-stat="avgStake"]'),
-  };
-  const homeCacheKey = `sigmabet:home:${apiUrl || sheetUrl || "default"}`;
-  let homeRows = [];
-  let homeUpdatedAt = "";
-  let homeHasRenderedData = false;
-  let homeHasTerminalError = false;
-  const homeLoadingMarkup = '<span class="stat-skeleton" aria-label="Cargando"></span>';
-
-  const normalizeHome = (value) =>
-    String(value || "")
-      .trim()
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
-
-  const textHome = (value, fallback = "--") => {
-    const text = String(value ?? "").trim();
-    return text || fallback;
-  };
-
-  const escapeHome = (value) =>
-    textHome(value)
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#039;");
-
-  const numberHome = (value) => {
-    const text = String(value ?? "")
-      .replace("%", "")
-      .replace("u", "")
-      .replace(",", ".")
-      .replace(/[^\d.-]/g, "");
-    const parsed = Number.parseFloat(text);
-    return Number.isFinite(parsed) ? parsed : 0;
-  };
-  const hasHomeNumber = (value) => Number.isFinite(numberHome(value)) && String(value ?? "").trim() !== "";
-
-  const unitsHome = (value) => {
-    const number = numberHome(value);
-    return `${number > 0 ? "+" : ""}${number.toFixed(2)} u`;
-  };
-
-  const percentHome = (value) => `${value.toFixed(2)}%`;
-
-  const formatHomeUpdatedAt = () => {
-    const updatedDate = homeUpdatedAt ? new Date(homeUpdatedAt) : new Date();
-    const desktop = new Intl.DateTimeFormat("es-ES", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(updatedDate);
-    const mobile = new Intl.DateTimeFormat("es-ES", {
-      day: "2-digit",
-      month: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(updatedDate).replace(",", " ·");
-    return { desktop, mobile };
-  };
-
-  const setHomeStatsLoading = () => {
-    Object.values(statTargets).forEach((target) => {
-      if (!target) return;
-      target.className = "";
-      target.innerHTML = homeLoadingMarkup;
-    });
-    if (updatedTarget) updatedTarget.textContent = "Actualizando el registro…";
-  };
-
-  const setHomeStatsUnavailable = () => {
-    Object.values(statTargets).forEach((target) => {
-      if (!target) return;
-      target.className = "";
-      target.textContent = "Sin datos";
-    });
-  };
-
-  const renderHomeChartState = (message) => {
-    if (chartTarget) chartTarget.innerHTML = `<div class="chart-empty-state">${escapeHome(message)}</div>`;
-  };
-
-  const setHomeTerminalState = (message) => {
-    homeHasTerminalError = true;
-    if (statusTarget) statusTarget.textContent = message;
-    setHomeStatsUnavailable();
-    if (updatedTarget) updatedTarget.textContent = "";
-    if (pendingTarget) pendingTarget.innerHTML = `<div class="pending-empty"><strong>${escapeHome(message)}</strong></div>`;
-    renderHomeChartState(message);
-    if (warningTarget) warningTarget.hidden = true;
-  };
-
-  const parseHomeDate = (value) => {
-    const text = textHome(value, "");
-    const match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-    if (match) return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
-    const parsed = new Date(text);
-    return Number.isNaN(parsed.getTime()) ? new Date(0) : parsed;
-  };
-
-  const parseHomeCsv = (csv) => {
-    const rows = [];
-    let row = [];
-    let field = "";
-    let quoted = false;
-
-    for (let index = 0; index < csv.length; index += 1) {
-      const char = csv[index];
-      const next = csv[index + 1];
-      if (char === '"' && quoted && next === '"') {
-        field += '"';
-        index += 1;
-      } else if (char === '"') {
-        quoted = !quoted;
-      } else if (char === "," && !quoted) {
-        row.push(field);
-        field = "";
-      } else if ((char === "\n" || char === "\r") && !quoted) {
-        if (char === "\r" && next === "\n") index += 1;
-        row.push(field);
-        if (row.some((cell) => String(cell).trim())) rows.push(row);
-        row = [];
-        field = "";
-      } else {
-        field += char;
-      }
-    }
-
-    row.push(field);
-    if (row.some((cell) => String(cell).trim())) rows.push(row);
-    return rows;
-  };
-
-  const homeAliases = {
-    fecha: ["fecha"],
-    competition: ["competicion", "competición"],
-    partido: ["partido", "evento"],
-    apuesta: ["apuesta", "pick"],
-    casa: ["casa", "bookie", "casa de apuestas"],
-    cuota: ["cuota", "odd"],
-    cuotaNull: ["cuota null"],
-    notas: ["notas", "nota"],
-    valorSigma: ["ev estimado"],
-    resultado: ["resultado"],
-    resultadoSelecciones: [
-      "resultado selecciones",
-      "resultado de selecciones",
-      "resultados selecciones",
-      "resultado picks",
-      "selecciones resultado",
-      "estado selecciones",
-    ],
-    stake: ["stake"],
-    profit: ["u / profit", "u/profit", "profit", "unidades"],
-    tipo: ["tipo", "tipo de apuesta", "tipo de pick"],
-  };
-
-  const findHomeColumn = (headers, aliases) =>
-    headers.findIndex((header) => aliases.includes(normalizeHome(header)));
-
-  const homeCell = (row, headers, key) => {
-    const index = findHomeColumn(headers, homeAliases[key]);
-    return index >= 0 ? row[index] : "";
-  };
-
-  const parseHomeRows = (csv) => {
-    const rows = parseHomeCsv(csv);
-    const headerIndex = rows.findIndex((row) =>
-      row.some((cell) => normalizeHome(cell) === "fecha") &&
-      row.some((cell) => ["apuesta", "pick"].includes(normalizeHome(cell)))
-    );
-    if (headerIndex < 0) throw new Error("No se encontró la cabecera del Tracking.");
-    const headers = rows[headerIndex];
-
-    const seen = new Set();
-    return rows
-      .slice(headerIndex + 1)
-      .map((row) => ({
-        fecha: homeCell(row, headers, "fecha"),
-        competition: homeCell(row, headers, "competition"),
-        partido: homeCell(row, headers, "partido"),
-        apuesta: homeCell(row, headers, "apuesta"),
-        casa: homeCell(row, headers, "casa"),
-        cuota: homeCell(row, headers, "cuota"),
-        cuotaNull: homeCell(row, headers, "cuotaNull"),
-        notas: homeCell(row, headers, "notas"),
-          valorSigma: homeCell(row, headers, "valorSigma"),
-        resultado: homeCell(row, headers, "resultado"),
-        resultadoSelecciones: homeCell(row, headers, "resultadoSelecciones"),
-        stake: homeCell(row, headers, "stake"),
-        profit: homeCell(row, headers, "profit"),
-        tipo: homeCell(row, headers, "tipo"),
-      }))
-      .filter((row) => row.fecha || row.partido || row.apuesta || row.resultado)
-      .filter((row) => {
-        const result = normalizeHome(row.resultado);
-        const validResults = ["ganado", "ganada", "verde", "win", "perdido", "perdida", "rojo", "loss", "nulo", "void", "push", "pendiente", ""];
-        const key = [row.fecha, row.partido, row.apuesta, row.cuota, row.stake].map(normalizeHome).join("|");
-        const valid =
-          parseHomeDate(row.fecha).getTime() !== 0 &&
-          textHome(row.partido, "") &&
-          textHome(row.apuesta, "") &&
-          hasHomeNumber(row.cuota) &&
-          hasHomeNumber(row.stake) &&
-          validResults.includes(result) &&
-          (result === "pendiente" || result === "" || hasHomeNumber(row.profit)) &&
-          !seen.has(key);
-        if (valid) seen.add(key);
-        else console.warn("Fila de portada ignorada por validación", row);
-        return valid;
-      });
-  };
-
-  const isSettledHome = (row) => !["", "pendiente"].includes(normalizeHome(row.resultado));
-
-  const isWinHome = (row) => ["ganado", "verde", "win"].includes(normalizeHome(row.resultado));
-
-  const resultLabelHome = (value) => {
-    const clean = normalizeHome(value);
-    if (["ganado", "ganada", "verde", "win"].includes(clean)) return "Ganado";
-    if (["perdido", "perdida", "rojo", "loss"].includes(clean)) return "Perdido";
-    if (["nulo", "void", "push"].includes(clean)) return "Nulo";
-    return "Pendiente";
-  };
-
-  const resultClassHome = (value) => {
-    const clean = normalizeHome(value);
-    if (["ganado", "ganada", "verde", "win"].includes(clean)) return "pill-win";
-    if (["perdido", "perdida", "rojo", "loss"].includes(clean)) return "pill-loss";
-    if (["nulo", "void", "push"].includes(clean)) return "pill-null";
-    return "pill-pending";
-  };
-
-  const homePickParts = (value) =>
-    textHome(value, "")
-      .split(/\s+\+\s+|\r?\n+|;|\|/)
-      .map((part) => part.trim())
-      .filter(Boolean);
-
-  const homeSelectionStatus = (value) => {
-    const text = String(value || "").trim();
-    const clean = normalizeHome(text);
-    if (!clean) return "";
-    if (/↩/u.test(text) || /\banulad[oa]\b/.test(clean)) return "Anulada";
-    if (/^[✅🟢✓✔]/u.test(text) || ["ganado", "ganada", "verde", "win", "acierto", "acertado", "acertada"].includes(clean)) return "Ganado";
-    if (/^[❌🔴✕✖]/u.test(text) || ["perdido", "perdida", "rojo", "loss", "fallo", "fallado", "fallada"].includes(clean)) return "Perdido";
-    if (/^[➖⚪🟡]/u.test(text) || ["nulo", "void", "push", "cancelado", "cancelada"].includes(clean)) return "Nulo";
-    if (["pendiente", "pending", "por jugar"].includes(clean)) return "Pendiente";
-
-    if (/(^|\b)(ganado|ganada|verde|win|acierto|acertado|acertada)(\b|$)/.test(clean)) return "Ganado";
-    if (/(^|\b)(perdido|perdida|rojo|loss|fallo|fallado|fallada)(\b|$)/.test(clean)) return "Perdido";
-    if (/(^|\b)(nulo|void|push|cancelado|cancelada)(\b|$)/.test(clean)) return "Nulo";
-    if (/(^|\b)(pendiente|pending|por jugar)(\b|$)/.test(clean)) return "Pendiente";
-    return "";
-  };
-
-  const stripHomeSelectionStatus = (value) => {
-    let text = textHome(value, "");
-    text = text.replace(/^\s*↩\uFE0F?\s*|\s*↩\uFE0F?\s*$/gu, "");
-    text = text.replace(/^[✅🟢✓✔❌🔴✕✖➖⚪🟡]\s*/u, "");
-    text = text.replace(/^\s*(ganado|ganada|verde|win|acierto|acertado|acertada|perdido|perdida|rojo|loss|fallo|fallado|fallada|nulo|void|push|anulado|anulada|cancelado|cancelada|pendiente|pending|por jugar)\s*[-:|·–—]\s*/i, "");
-    text = text.replace(/\s*[-:|·–—]\s*(ganado|ganada|verde|win|acierto|acertado|acertada|perdido|perdida|rojo|loss|fallo|fallado|fallada|nulo|void|push|anulado|anulada|cancelado|cancelada|pendiente|pending|por jugar)\s*$/i, "");
-    text = text.replace(/\s*\((ganado|ganada|verde|win|acierto|acertado|acertada|perdido|perdida|rojo|loss|fallo|fallado|fallada|nulo|void|push|anulado|anulada|cancelado|cancelada|pendiente|pending|por jugar)\)\s*$/i, "");
-    return text.trim();
-  };
-
-  const homeSelectionParts = (pickValue, statusValue) => {
-    const picks = homePickParts(pickValue);
-    let rawStatuses = homePickParts(statusValue);
-    const symbols = String(statusValue || "").replace(/\uFE0F/g, "");
-    if (/^[✅🟢✓✔❌🔴✕✖➖⚪🟡↩\s+;,|]+$/u.test(symbols)) rawStatuses = symbols.match(/[✅🟢✓✔❌🔴✕✖➖⚪🟡↩]/gu) || [];
-    const hasUsefulStatuses = rawStatuses.some((part) => homeSelectionStatus(part) || stripHomeSelectionStatus(part) !== part);
-
-    if (rawStatuses.length && hasUsefulStatuses) {
-      return (picks.length ? picks : rawStatuses.map(stripHomeSelectionStatus)).map((pick, index) => {
-        const statusChunk = rawStatuses[index] || "";
-        const stripped = stripHomeSelectionStatus(statusChunk);
-        return {
-          text: stripped && stripped !== statusChunk && !homeSelectionStatus(statusChunk) ? stripped : pick,
-          status: homeSelectionStatus(statusChunk),
-        };
-      });
-    }
-
-    return picks.map((pick) => ({ text: stripHomeSelectionStatus(pick), status: homeSelectionStatus(pick) }));
-  };
-
-  const dateInHomeRange = (row) => {
-    const mode = rangeTarget?.value || "month";
-    if (mode === "all") return true;
-
-    const date = parseHomeDate(row.fecha);
-    if (date.getTime() === 0) return false;
-
-    if (mode === "custom") {
-      const from = customDateTargets.from?.value ? new Date(`${customDateTargets.from.value}T00:00:00`) : null;
-      const to = customDateTargets.to?.value ? new Date(`${customDateTargets.to.value}T23:59:59`) : null;
-      return (!from || date >= from) && (!to || date <= to);
-    }
-
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const daysByMode = {
-      week: 7,
-      month: 30,
-      quarter: 90,
-      year: 365,
-    };
-    start.setDate(start.getDate() - (daysByMode[mode] || 30) + 1);
-    return date >= start && date <= now;
-  };
-
-  const filteredHomeRows = () => homeRows.filter((row) => isSettledHome(row) && dateInHomeRange(row));
-
-  const pendingTelegramMarkup = (className = "pending-telegram-note") => `
-    <div class="${className}">
-      <svg class="pending-telegram-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M21.7 3.4 18.5 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L5.8 13.6.8 12c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.2.5Z"></path>
-      </svg>
-      <span>Apuesta en Telegram gratuito.</span>
-      <a class="pending-telegram-action" href="${TELEGRAM_URL}" target="_blank" rel="noreferrer">Acceder</a>
-    </div>
-  `;
-
-  const renderPendingHome = (rows) => {
-    const latestSettled = [...rows]
-      .reverse()
-      .filter(isSettledHome)
-      .slice(0, 3);
-
-    if (!pendingTarget) return;
-    if (!latestSettled.length) {
-      pendingTarget.innerHTML = '<div class="pending-empty"><strong>No hay apuestas finalizadas todavía</strong></div>';
-      return;
-    }
-
-    pendingTarget.innerHTML = latestSettled
-      .map((row) => {
-        const profit = numberHome(row.profit);
-        const profitClass = profit > 0 ? "profit-positive" : profit < 0 ? "profit-negative" : "";
-        const rowClass = `registry-row-${normalizeHome(resultLabelHome(row.resultado))}`;
-        const selections = homeSelectionParts(row.apuesta, row.resultadoSelecciones);
-        return `
-          <details class="registry-ledger-item ${rowClass}">
-            <summary>
-              <div class="registry-ledger-content">
-                <div class="registry-ledger-main">
-                  <span class="registry-date">${escapeHome(row.fecha)}</span>
-                  <strong class="registry-event">${escapeHome(row.partido)}</strong>
-                  <span class="registry-competition">${escapeHome(row.competition || row.tipo || "Fútbol")}</span>
-                </div>
-                <div class="registry-ledger-meta">
-                  <span>Cuota <b>${adjustedOddMarkup(row, value => numberHome(value).toFixed(2).replace(".", ","), escapeHome)}</b></span>
-                  <span>Stake <b>${escapeHome(row.stake)}</b></span>
-                </div>
-              </div>
-              <div class="registry-ledger-result">
-                <span class="pill ${resultClassHome(row.resultado)}">${escapeHome(resultLabelHome(row.resultado))}</span>
-                <strong class="registry-profit ${profitClass}">${unitsHome(row.profit)}</strong>
-                <span class="pending-toggle"></span>
-              </div>
-            </summary>
-            <div class="registry-ledger-expanded">
-              <p class="registry-expanded-label">Apuesta registrada</p>
-              <div class="pick-timeline">
-                ${(selections.length ? selections : ["Apuesta registrada"])
-                  .map((selection) => {
-                    const selectionText = typeof selection === "string" ? selection : selection.text;
-                    const selectionLabel = typeof selection === "string" ? "" : resultLabelHome(selection.status);
-                    const selectionClass = selection.status ? normalizeHome(selectionLabel).replace(/\s+/g, "-") : "sin-resultado";
-                    return `<div class="pick-step selection-${selectionClass}"><span class="selection-copy">${escapeHome(selectionText)}</span>${selection.status === "Anulada" ? '<small class="selection-void-label">Anulada</small>' : ""}</div>`;
-                  })
-                  .join("")}
-              </div>
-            </div>
-          </details>
-        `;
-      })
-      .join("");
-  };
-
-  const renderChartHome = () => {
-    const settled = filteredHomeRows().sort((a, b) => parseHomeDate(a.fecha) - parseHomeDate(b.fecha));
-    if (!settled.length) {
-      setHomeStatsUnavailable();
-      if (updatedTarget && homeUpdatedAt) {
-        const { desktop, mobile } = formatHomeUpdatedAt();
-        updatedTarget.innerHTML = `<span class="last-updated-desktop">Última actualización: ${desktop}</span><span class="last-updated-mobile">Actualizado: ${mobile}</span>`;
-      }
-      renderHomeChartState("Todavía no existen apuestas cerradas en este periodo.");
-      return 0;
-    }
-
-    let balance = 0;
-    const points = settled.map((row) => {
-      balance += numberHome(row.profit);
-      return balance;
-    });
-    const values = points.length ? [0, ...points] : [0, 0];
-    const min = Math.min(...values, 0);
-    const max = Math.max(...values, 0);
-    const range = max - min || 1;
-    const width = 640;
-    const height = 240;
-    const padX = 28;
-    const padY = 30;
-    const innerW = width - padX * 2;
-    const innerH = height - padY * 2;
-    const coords = values.map((value, index) => {
-      const x = padX + (innerW * index) / Math.max(values.length - 1, 1);
-      const y = padY + innerH - ((value - min) / range) * innerH;
-      return { value, x, y };
-    });
-    const stake = settled.reduce((sum, row) => sum + (numberHome(row.stake) || 1), 0);
-    const yieldValue = stake ? balance / stake : 0;
-    const wins = settled.filter(isWinHome).length;
-    const hitRate = settled.length ? (wins / settled.length) * 100 : 0;
-    const avgOdd = settled.length
-      ? settled.reduce((sum, row) => sum + numberHome(row.cuota), 0) / settled.length
-      : 0;
-    const avgStake = settled.length ? stake / settled.length : 0;
-    const zeroY = padY + innerH - ((0 - min) / range) * innerH;
-    const segments = [];
-    const areas = [];
-    const point = ({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`;
-    const areaPath = (from, to) =>
-      `M${point(from)} L${point(to)} L${to.x.toFixed(1)} ${zeroY.toFixed(1)} L${from.x.toFixed(1)} ${zeroY.toFixed(1)} Z`;
-
-    for (let index = 1; index < coords.length; index += 1) {
-      const prev = coords[index - 1];
-      const next = coords[index];
-      const prevPositive = prev.value >= 0;
-      const nextPositive = next.value >= 0;
-
-      if (prevPositive === nextPositive || prev.value === next.value) {
-        const type = prevPositive ? "positive" : "negative";
-        segments.push({ type, d: `M${point(prev)} L${point(next)}` });
-        areas.push({ type, d: areaPath(prev, next) });
-      } else {
-        const ratio = (0 - prev.value) / (next.value - prev.value);
-        const cross = {
-          value: 0,
-          x: prev.x + (next.x - prev.x) * ratio,
-          y: zeroY,
-        };
-        const prevType = prevPositive ? "positive" : "negative";
-        const nextType = nextPositive ? "positive" : "negative";
-        segments.push({ type: prevType, d: `M${point(prev)} L${point(cross)}` });
-        segments.push({ type: nextType, d: `M${point(cross)} L${point(next)}` });
-        areas.push({ type: prevType, d: areaPath(prev, cross) });
-        areas.push({ type: nextType, d: areaPath(cross, next) });
-      }
-    }
-
-    const balanceClass = balance > 0 ? "is-positive" : balance < 0 ? "is-negative" : "";
-
-    if (statTargets.settled) statTargets.settled.textContent = String(settled.length);
-    if (statTargets.hit) statTargets.hit.textContent = percentHome(hitRate);
-    if (statTargets.balance) statTargets.balance.textContent = unitsHome(balance);
-    if (statTargets.yield) statTargets.yield.textContent = percentHome(yieldValue * 100);
-    if (statTargets.balance) {
-      statTargets.balance.className = balanceClass;
-    }
-    if (statTargets.yield) {
-      statTargets.yield.className = yieldValue > 0 ? "is-positive" : yieldValue < 0 ? "is-negative" : "";
-    }
-    if (statTargets.avgOdd) statTargets.avgOdd.textContent = settled.length ? avgOdd.toFixed(2) : "Sin datos";
-    if (statTargets.avgStake) statTargets.avgStake.textContent = settled.length ? `${avgStake.toFixed(2)} u` : "Sin datos";
-    if (updatedTarget) {
-      const { desktop, mobile } = formatHomeUpdatedAt();
-      updatedTarget.innerHTML = `<span class="last-updated-desktop">Última actualización: ${desktop}</span><span class="last-updated-mobile">Actualizado: ${mobile}</span>`;
-    }
-    if (chartTarget) {
-      chartTarget.innerHTML = `
-        <div class="chart-unit-axis" aria-hidden="true">
-          <span>+u</span>
-          <span>0u</span>
-          <span>-u</span>
-        </div>
-        <svg viewBox="0 0 640 240" role="img" aria-label="Evolución de unidades">
-          <path class="chart-grid-line" d="M24 56 H616"></path>
-          <path class="chart-grid-line" d="M24 120 H616"></path>
-          <path class="chart-grid-line" d="M24 184 H616"></path>
-          <path class="chart-zero-line" d="M${padX} ${zeroY.toFixed(1)} H${width - padX}"></path>
-          ${areas
-            .map((area) => `<path class="chart-area chart-area-${area.type}" d="${area.d}"></path>`)
-            .join("")}
-          ${segments
-            .map((segment) => `<path class="chart-line chart-line-${segment.type}" d="${segment.d}"></path>`)
-            .join("")}
-        </svg>
-      `;
-    }
-    return settled.length;
-  };
-
-  const renderHomeFeed = ({ source = "fresh" } = {}) => {
-    renderPendingHome(homeRows);
-    const settledCount = renderChartHome();
-    if (customRangeTarget) customRangeTarget.hidden = (rangeTarget?.value || "month") !== "custom";
-
-    if (source === "stale") {
-      if (statusTarget) statusTarget.textContent = "No hemos podido actualizar el registro. Se muestran los últimos datos disponibles.";
-    } else if (settledCount) {
-      if (statusTarget) statusTarget.textContent = "Se muestran datos.";
-    } else if (statusTarget) {
-      statusTarget.textContent = "Todavía no existen apuestas cerradas en este periodo.";
-    }
-  };
-
-  const loadHomeDataset = async () => {
-    if (apiUrl) {
-      try {
-        const separator = apiUrl.includes("?") ? "&" : "?";
-        const response = await fetchWithTimeout(`${apiUrl}${separator}_=${Date.now()}`, { cache: "no-store" });
-        const contentType = response.headers.get("content-type") || "";
-        if (!response.ok || !contentType.includes("application/json")) {
-          throw new Error(`La API respondió ${response.status}`);
-        }
-        const payload = await response.json();
-        if (!Array.isArray(payload.rows)) throw new Error("La API no devolvió filas válidas.");
-        return {
-          rows: payload.rows,
-          updatedAt: payload.updatedAt || new Date().toISOString(),
-          source: payload.source === "stale" ? "stale" : "fresh",
-        };
-      } catch (error) {
-        if (!sheetUrl) throw error;
-      }
-    }
-
-    if (!sheetUrl) throw new Error("No hay fuente de datos disponible.");
-
-    const separator = sheetUrl.includes("?") ? "&" : "?";
-    const response = await fetchWithTimeout(`${sheetUrl}${separator}_=${Date.now()}`, { cache: "no-store" });
-    if (!response.ok) throw new Error(`La fuente de datos respondió ${response.status}`);
-    return {
-      rows: parseHomeRows(await response.text()),
-      updatedAt: new Date().toISOString(),
-      source: "fresh",
-    };
-  };
-
-  const loadHomeFeed = async () => {
-    if (!apiUrl && !sheetUrl) {
-      setHomeTerminalState("El registro no está disponible temporalmente. Inténtalo de nuevo más tarde.");
-      return;
-    }
-    try {
-      if (statusTarget) statusTarget.textContent = "Actualizando el registro…";
-      if (!homeHasRenderedData) setHomeStatsLoading();
-      if (warningTarget) warningTarget.hidden = true;
-      const dataset = await loadHomeDataset();
-      homeRows = dataset.rows.map(applyVoidAdjustment);
-      homeUpdatedAt = dataset.updatedAt;
-      publicDatasetCache.set(homeCacheKey, { rows: homeRows, updatedAt: homeUpdatedAt });
-      homeHasRenderedData = true;
-      homeHasTerminalError = false;
-      renderHomeFeed({ source: dataset.source });
-      if (dataset.source === "stale" && warningTarget) warningTarget.hidden = false;
-    } catch (error) {
-      const cached = publicDatasetCache.get(homeCacheKey);
-      if (cached?.rows?.length) {
-        homeRows = cached.rows.map(applyVoidAdjustment);
-        homeUpdatedAt = cached.updatedAt;
-        homeHasRenderedData = true;
-        homeHasTerminalError = false;
-        renderHomeFeed({ source: "stale" });
-        if (warningTarget) warningTarget.hidden = false;
-      } else {
-        setHomeTerminalState("El registro no está disponible temporalmente. Inténtalo de nuevo más tarde.");
-      }
-    }
-  };
-
-  rangeTarget?.addEventListener("change", () => {
-    if (!homeHasTerminalError) renderHomeFeed();
-  });
-  customDateTargets.from?.addEventListener("change", () => {
-    if (!homeHasTerminalError) renderHomeFeed();
-  });
-  customDateTargets.to?.addEventListener("change", () => {
-    if (!homeHasTerminalError) renderHomeFeed();
-  });
-
-  loadHomeFeed();
-  if (refreshMs > 0) window.setInterval(loadHomeFeed, refreshMs);
-}
+})();
 
 const shareCanvasHelpers = (() => {
   const green = "#00FF7F";
@@ -2275,243 +1733,6 @@ const shareCanvasHelpers = (() => {
     ctx.quadraticCurveTo(x, y + height, x, y + height - r);
     ctx.lineTo(x, y + r);
     ctx.quadraticCurveTo(x, y, x + r, y);
-  };
-
-  const wrapText = (ctx, value, x, y, maxWidth, lineHeight, maxLines = 4) => {
-    const words = String(value || "").split(/\s+/).filter(Boolean);
-    const lines = [];
-    let line = "";
-    words.forEach((word) => {
-      const test = line ? `${line} ${word}` : word;
-      if (ctx.measureText(test).width > maxWidth && line) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = test;
-      }
-    });
-    if (line) lines.push(line);
-    lines.slice(0, maxLines).forEach((part, index) => ctx.fillText(index === maxLines - 1 && lines.length > maxLines ? `${part}...` : part, x, y + index * lineHeight));
-    return y + Math.min(lines.length, maxLines) * lineHeight;
-  };
-
-  const resultColors = (result, profit) => {
-    const clean = String(result || "").toLowerCase();
-    const numeric = Number.parseFloat(String(profit || "").replace(",", "."));
-    const hasNumeric = Number.isFinite(numeric);
-    if (!clean && !hasNumeric) return { color: muted, label: "SIN RESULTADO" };
-    if (clean.includes("perd") || clean.includes("rojo") || (hasNumeric && numeric < 0)) return { color: red, label: "PERDIDO" };
-    if (clean.includes("anulad") || clean.includes("↩")) return { color: "#AEB8B2", label: "ANULADA" };
-    if (clean.includes("nulo")) return { color: "#D7B354", label: "NULO" };
-    if (clean.includes("pend")) return { color: muted, label: "PENDIENTE" };
-    return { color: green, label: "GANADO" };
-  };
-
-  const drawSelectionStatus = (ctx, x, y, status) => {
-    const state = resultColors(status, "");
-    ctx.beginPath();
-    ctx.arc(x, y, 13, 0, Math.PI * 2);
-    ctx.fillStyle = state.color;
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = "rgba(0,0,0,0.72)";
-    ctx.stroke();
-  };
-
-  const drawPickCard = async (payload) => {
-    await document.fonts?.ready;
-    const canvas = document.createElement("canvas");
-    canvas.width = 1080;
-    const ctx = canvas.getContext("2d");
-    const isPending = String(payload.result || "").trim().toLowerCase() === "pendiente";
-    const state = resultColors(payload.result, isPending ? "" : payload.profit);
-    const selections = Array.isArray(payload.selections) && payload.selections.length
-      ? payload.selections
-      : [{ text: payload.pick || "Apuesta registrada", status: payload.result || "" }];
-
-    // Medir antes de dibujar para conservar encuentros y selecciones completos.
-    const linesFor = (value, maxWidth) => {
-      const words = String(value || "").trim().split(/\s+/).filter(Boolean);
-      const lines = [];
-      let line = "";
-      for (const word of words) {
-        if (ctx.measureText(word).width > maxWidth) {
-          if (line) { lines.push(line); line = ""; }
-          for (const character of word) {
-            if (line && ctx.measureText(line + character).width > maxWidth) {
-              lines.push(line);
-              line = "";
-            }
-            line += character;
-          }
-        } else if (line && ctx.measureText(`${line} ${word}`).width > maxWidth) {
-          lines.push(line);
-          line = word;
-        } else {
-          line = line ? `${line} ${word}` : word;
-        }
-      }
-      if (line) lines.push(line);
-      return lines;
-    };
-    let titleSize = 54;
-    let titleLines;
-    do {
-      ctx.font = `750 ${titleSize}px ${sans}`;
-      titleLines = linesFor(payload.match || "Partido", 872);
-      if (titleLines.length <= 3 || titleSize <= 34) break;
-      titleSize -= 2;
-    } while (true);
-    const titleLineHeight = Math.ceil(titleSize * 1.16);
-    const titleTop = 278;
-    const selectionsTop = Math.max(388, titleTop + titleLines.length * titleLineHeight + 30);
-    ctx.font = `650 26px ${sans}`;
-    const selectionRows = selections.map((selection) => {
-      const lines = linesFor(selection.text || "Selección", 772);
-      return { ...selection, lines, height: Math.max(82, lines.length * 32 + 32) };
-    });
-    const rowsBottom = selectionsTop + 36 + selectionRows.reduce((sum, row) => sum + row.height + 12, 0);
-    const resultTop = Math.max(738, rowsBottom + 40);
-    const footerTop = Math.max(962, resultTop + 208);
-    canvas.height = Math.max(1080, footerTop + 102);
-
-    const box = (x, y, width, height, radius, fill, stroke, borderWidth = 1) => {
-      ctx.beginPath();
-      roundedRect(ctx, x, y, width, height, radius);
-      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = borderWidth; ctx.stroke(); }
-    };
-    const write = (value, x, y, size, weight = 600, color = text, align = "left") => {
-      ctx.font = `${weight} ${size}px ${sans}`;
-      ctx.fillStyle = color;
-      ctx.textAlign = align;
-      ctx.textBaseline = "top";
-      ctx.fillText(String(value), x, y);
-    };
-    const fit = (value, x, y, width, size, weight = 650, color = text, align = "left") => {
-      let fitted = size;
-      do {
-        ctx.font = `${weight} ${fitted}px ${sans}`;
-        if (ctx.measureText(String(value)).width <= width) break;
-        fitted -= 1;
-      } while (fitted > 12);
-      write(value, x, y, fitted, weight, color, align);
-    };
-    ctx.fillStyle = "#080909";
-    ctx.fillRect(0, 0, 1080, canvas.height);
-    ctx.strokeStyle = "rgba(0,255,127,0.055)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = 64; x < 1080; x += 64) { ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); }
-    for (let y = 64; y < canvas.height; y += 64) { ctx.moveTo(0, y); ctx.lineTo(1080, y); }
-    ctx.stroke();
-    const glow = ctx.createRadialGradient(950, 180, 0, 950, 180, 720);
-    glow.addColorStop(0, "#FFFFFF04");
-    glow.addColorStop(1, "#FFFFFF00");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, 1080, canvas.height);
-    drawBrand(ctx);
-    write(payload.date || "Registro público", 976, 100, 19, 500, "#ADADAD", "right");
-    box(64, 178, 952, footerTop - 178, 26, "#111313");
-    const cardGlow = ctx.createRadialGradient(1016, footerTop, 0, 1016, footerTop, 760);
-    cardGlow.addColorStop(0, `${state.color}38`);
-    cardGlow.addColorStop(0.5, `${state.color}12`);
-    cardGlow.addColorStop(1, `${state.color}00`);
-    box(64, 178, 952, footerTop - 178, 26, cardGlow, state.color, 3);
-    // La liga actúa como antetítulo, sin duplicar etiquetas ni añadir otro contenedor.
-    fit(String(payload.competition || "Registro SigmaBet"), 104, 231, 580, 20, 550, "#AEBBB4");
-    const ticketStatus = state.label === "GANADO" ? "GANADOR" : state.label;
-    ctx.font = `800 22px ${sans}`;
-    const tabWidth = Math.max(184, ctx.measureText(ticketStatus).width + 100);
-    const tabRight = 990;
-    const tabLeft = tabRight - tabWidth;
-    // Dos curvas tangentes por lado forman una unión continua con el borde.
-    ctx.beginPath();
-    ctx.moveTo(tabLeft, 178);
-    ctx.arc(tabLeft, 204, 26, -Math.PI / 2, 0);
-    ctx.arc(tabLeft + 52, 204, 26, Math.PI, Math.PI / 2, true);
-    ctx.lineTo(tabRight - 52, 230);
-    ctx.arc(tabRight - 52, 204, 26, Math.PI / 2, 0, true);
-    ctx.arc(tabRight, 204, 26, Math.PI, Math.PI * 1.5);
-    ctx.lineTo(tabLeft, 178);
-    ctx.fillStyle = state.color;
-    ctx.fill();
-    write(ticketStatus, (tabLeft + tabRight) / 2, 192, 22, 800, "#08120D", "center");
-    titleLines.forEach((line, index) => write(line, 104, titleTop + index * titleLineHeight, titleSize, 750));
-
-    write("SELECCIONES", 104, selectionsTop, 15, 650, "#9BA3A0");
-    let rowTop = selectionsTop + 36;
-    for (const selection of selectionRows) {
-      box(104, rowTop, 872, selection.height, 12, "#FFFFFF03", "#FFFFFF0C");
-      const selectionState = resultColors(selection.status || "", "");
-      const centerY = rowTop + selection.height / 2;
-      box(122, centerY - 17, 34, 34, 17, "#FFFFFF08");
-      ctx.beginPath();
-      ctx.strokeStyle = selectionState.color;
-      ctx.lineWidth = 2.5;
-      if (selectionState.label === "GANADO") { ctx.moveTo(131, centerY); ctx.lineTo(137, centerY + 6); ctx.lineTo(147, centerY - 6); }
-      else if (selectionState.label === "PERDIDO") { ctx.moveTo(133, centerY - 6); ctx.lineTo(145, centerY + 6); ctx.moveTo(145, centerY - 6); ctx.lineTo(133, centerY + 6); }
-      else { ctx.moveTo(133, centerY); ctx.lineTo(145, centerY); }
-      ctx.stroke();
-      const textTop = rowTop + (selection.height - selection.lines.length * 32) / 2;
-      selection.lines.forEach((line, index) => write(line, 176, textTop + index * 32, 26, 650));
-      rowTop += selection.height + 12;
-    }
-    if (!isPending) {
-      write("RESULTADO EN UNIDADES", 976, resultTop + 26, 13, 650, "#ADB4B1", "right");
-      fit(payload.profit || "—", 976, resultTop + 62, 296, 52, 750, state.color, "right");
-    }
-    // Valor Sigma conserva el distintivo utilizado en la web.
-    write("VALOR SIGMA", 266, resultTop + 26, 13, 600, "#ADB4B1");
-    {
-      const x = 266;
-      const sigmaValue = (String(payload.valorSigma ?? "").trim() || "—").replace(/(\d)\.(?=\d)/g, "$1,");
-        const badgeY = resultTop + 61;
-        ctx.font = `650 26px ${sans}`;
-        const badgeWidth = Math.min(196, Math.max(130, ctx.measureText(sigmaValue).width + 64));
-        const badgeFill = ctx.createLinearGradient(x, badgeY, x + badgeWidth, badgeY + 48);
-        badgeFill.addColorStop(0, "#56CAFF1C");
-        badgeFill.addColorStop(1, "#56CAFF08");
-        box(x, badgeY, badgeWidth, 48, 9, badgeFill, "#83D9FF40");
-        const dx = x + 13, dy = badgeY + 10, scale = 1.1;
-        const path = (points) => {
-          ctx.moveTo(dx + points[0][0] * scale, dy + points[0][1] * scale);
-          points.slice(1).forEach(([px, py]) => ctx.lineTo(dx + px * scale, dy + py * scale));
-        };
-        ctx.beginPath();
-        path([[7,4],[17,4],[22,10],[12,21],[2,10],[7,4]]);
-        path([[7,4],[12,21],[17,4]]);
-        path([[2,10],[22,10]]);
-        path([[7,4],[12,10],[17,4]]);
-        ctx.strokeStyle = "#9CE2FF"; ctx.lineWidth = 1.65; ctx.lineJoin = "round"; ctx.stroke();
-        fit(sigmaValue, x + 49, badgeY + 10, badgeWidth - 61, 26, 650, "#9CE2FF");
-    }
-    write("STAKE", 490, resultTop + 26, 13, 600, "#ADB4B1");
-    fit(payload.stake || "—", 490, resultTop + 68, 132, 30);
-    write("CUOTA", 104, resultTop + 26, 13, 600, "#ADB4B1");
-    if (payload.originalOdd) {
-      const original = String(payload.originalOdd).replace(".", ",");
-      const final = String(payload.odd || "—").replace(".", ",");
-      const combined = `${original} → ${final}`;
-      let oddSize = 22;
-      while (oddSize > 12) {
-        ctx.font = `650 ${oddSize}px ${sans}`;
-        if (ctx.measureText(combined).width <= 140) break;
-        oddSize--;
-      }
-      write(combined, 104, resultTop + 72, oddSize, 650);
-      ctx.font = `650 ${oddSize}px ${sans}`;
-      ctx.beginPath(); ctx.moveTo(104, resultTop + 72 + oddSize * .55);
-      ctx.lineTo(104 + ctx.measureText(original).width, resultTop + 72 + oddSize * .55);
-      ctx.strokeStyle = "#A5AFA9"; ctx.lineWidth = 1.5; ctx.stroke();
-    } else {
-      fit(payload.odd || "—", 104, resultTop + 68, 140, 30);
-    }
-
-    write("REGISTRO PÚBLICO · sigmabet.es", 104, footerTop - 42, 14, 550, "#7D8983");
-    write("Más datos. Menos fe.", 104, footerTop + 26, 19, 650, "#CBCFCB");
-    write("@SigmaBetES", 976, footerTop + 24, 22, 700, green, "right");
-    return canvas;
   };
 
   const drawSummaryCard = async (payload, canvas) => {
@@ -2600,7 +1821,7 @@ const shareCanvasHelpers = (() => {
     return true;
   };
 
-  return { drawPickCard, drawSummaryCard, shareCanvas };
+  return { drawSummaryCard, shareCanvas };
 })();
 
 const shareRangeTool = document.querySelector("[data-share-range]");
@@ -2627,7 +1848,7 @@ if (shareRangeTool) {
     const parsed = Number.parseFloat(
       String(value ?? "")
         .replace("%", "")
-        .replace("u", "")
+        .replace("u", "").replace("−", "-")
         .replace(",", ".")
         .replace(/[^\d.-]/g, "")
     );

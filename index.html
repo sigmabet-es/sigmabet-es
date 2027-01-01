@@ -1,233 +1,70 @@
 <!doctype html>
 <html lang="es">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SigmaBet | Apuestas de fútbol con datos y análisis</title>
-    <meta
-      name="description"
-      content="Análisis y pronósticos de fútbol con registro público de resultados. Contenido gratuito para mayores de 18 años."
-    />
-    <meta name="keywords" content="apuestas fútbol, análisis fútbol, stake apuestas, registro apuestas, SigmaBet, más datos menos fe" />
-    <meta name="robots" content="index,follow" />
-    <meta property="og:title" content="SigmaBet | Apuestas de fútbol con datos y análisis" />
-    <meta property="og:description" content="Análisis y pronósticos de fútbol con registro público de resultados. Contenido gratuito para mayores de 18 años." />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="assets/img/banner.webp" />
-    <link rel="canonical" href="https://sigmabet.es/" />
-    <link rel="icon" href="assets/img/logo.svg?v=20260709-05" type="image/svg+xml" />
-    <link rel="stylesheet" href="assets/css/styles.css?v=20261027-legal" />
-    <script src="assets/js/main.js?v=20261027-legal" defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SigmaBet | Análisis de fútbol y registro público</title>
+    <meta name="description" content="Consulta los pronósticos de fútbol de SigmaBet, sus argumentos, estadísticas y resultados. Contenido gratuito para mayores de 18 años.">
+    <meta property="og:title" content="SigmaBet | Más datos. Menos fe.">
+    <meta property="og:description" content="Análisis de fútbol, estadísticas y resultados en un registro público. Solo para mayores de 18 años.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://sigmabet.es/assets/img/grada-aficion.jpg">
+    <meta property="og:image:alt" content="Una bandera verde ondea sobre la afición en una grada en blanco y negro.">
+    <link rel="canonical" href="https://sigmabet.es/">
+    <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+    <link rel="preload" as="image" href="/assets/img/grada-aficion.jpg">
+    <link rel="stylesheet" href="/assets/css/sigma.css">
+    <script type="module" src="/assets/js/front.mjs"></script>
     <script src="/assets/js/identity-redirect.js" defer></script>
   </head>
-  <body>
-    <header class="site-header">
-      <a class="brand" href="index.html" aria-label="SigmaBet inicio">
-        <img src="assets/img/logo.svg?v=20260709-05" alt="" />
-        <span>SigmaBet</span>
-      </a>
-      <button class="nav-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" data-nav-toggle>
-        <span></span><span></span><span></span>
-      </button>
-      <nav class="site-nav" aria-label="Menú principal" data-nav>
-        <a href="index.html" aria-current="page">Inicio</a>
-        <a href="partidos/">Partidos</a>
-
-        <a href="registro.html">Registro</a>
-        <a href="normas.html">Normas</a>
-        <a href="juego-responsable.html">Juego responsable</a><a class="nav-telegram" href="https://t.me/SigmaBetES" target="_blank" rel="noreferrer" data-telegram-link>Telegram gratis</a>
-      </nav>
-      <div class="header-actions">
-        <a class="header-x-link" href="https://x.com/SigmaBetES" target="_blank" rel="noreferrer" aria-label="SigmaBet en X">X</a>
-        <a class="button button-small" href="https://t.me/SigmaBetES" target="_blank" rel="noreferrer" data-telegram-link>Telegram gratis</a>
-      </div>
-    </header>
-
+  <body class="sb-site">
+    <!--sb-header-->
     <main>
-      <section class="hero">
-        <div class="hero-content">
-          <p class="kicker">DATOS · ANÁLISIS · DISCIPLINA</p>
-          <h1>Más datos. Menos fe.</h1>
-          <p class="hero-lead">Análisis y pronósticos de fútbol con un registro público de resultados.</p>
-          <p class="muted">Los pronósticos son estimaciones y cualquier selección puede perder.</p>
-          <div class="button-row">
-            <a class="button" href="https://t.me/SigmaBetES" target="_blank" rel="noreferrer" data-telegram-link>Ver pronósticos gratuitos en Telegram</a>
+      <section class="sb-hero">
+        <div class="sb-width">
+          <h1>Más datos.<br><em>Menos fe.</em></h1>
+          <p>Consulta los datos detrás de cada pronóstico y comprueba los resultados en el registro público.</p>
+          <div class="sb-actions">
+            <a class="sb-primary" data-latest href="/registro.html">Consultar registro <svg class="sb-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a data-secondary href="/metodologia.html">Cómo analizamos</a>
           </div>
         </div>
-        <aside class="hero-visual" aria-label="Resumen SigmaBet">
-          <img src="assets/img/banner-source.svg" alt="" />
-          <div class="terminal-panel">
-            <div class="terminal-bar"><span></span><span></span><span></span></div>
-            <p><strong>sigma_method</strong></p>
-            <p>lectura: fútbol</p>
-            <p>criterio: valor esperado</p>
-            <p>stake: controlado</p>
-            <p>registro: público</p>
-            <p class="terminal-ok">estado: sin humo</p>
-          </div>
-          <div class="metric-strip" aria-label="Pilares SigmaBet">
-            <span>Valor</span>
-            <span>Stake</span>
-            <span>Yield</span>
-          </div>
-        </aside>
       </section>
-
-      <!-- Secciones pendientes: restaurar cuando estén listas para publicarse. -->
-      <template id="pending-home-sections">
-      <section
-        class="home-live"
-        data-home-feed
-        data-api-url="/api/registro"
-        data-refresh-ms="60000"
-      >
-        <div class="home-section-title">
-          <p class="kicker">Registro en vivo</p>
-          <h2>Estadísticas y últimas apuestas.</h2>
-          <p>Registro actualizado automáticamente. Todos los resultados permanecen publicados.</p>
-        </div>
-
-        <div class="live-grid">
-          <article class="pending-panel">
-            <div class="panel-title">
-              <h3>Últimas apuestas</h3>
-              <a href="registro.html">Ver registro</a>
-            </div>
-            <div class="pending-list" data-latest-bets>
-              <div class="pending-item">
-                <span>Actualizando</span>
-                <strong>Cargando últimas apuestas</strong>
-                <em><span class="stat-skeleton" aria-label="Cargando"></span></em>
+      <section class="sb-width sb-home" data-home aria-label="Actividad de SigmaBet">
+        <div class="sb-home-grid">
+          <div>
+            <div class="sb-section-title">
+              <h2>Últimos pronósticos</h2>
+              <div class="sb-tabs" role="group" aria-label="Estado del pronóstico" hidden>
+                <button type="button" aria-pressed="true" data-group="all">Todos</button>
+                <button type="button" aria-pressed="false" data-group="pending">Pendientes</button>
+                <button type="button" aria-pressed="false" data-group="closed">Cerrados</button>
               </div>
             </div>
-          </article>
-
-          <article class="performance-panel">
-            <div class="panel-title">
-              <div>
-                <h3>Rendimiento</h3>
-                <span data-home-status>Actualizando el registro…</span>
-              </div>
-              <label class="range-select">
-                <span>Rango</span>
-                <select data-home-range>
-                  <option value="week">Última semana</option>
-                  <option value="month" selected>Último mes</option>
-                  <option value="quarter">Últimos 3 meses</option>
-                  <option value="year">Último año</option>
-                  <option value="custom">Personalizado</option>
-                  <option value="all">Histórico</option>
-                </select>
-              </label>
+            <p class="sb-alert" role="status" data-feed-alert hidden></p>
+            <div data-feed aria-live="polite">
+              <div class="sb-loading" role="status">Cargando pronósticos…</div>
             </div>
-            <div class="custom-range" data-home-custom-range hidden>
-              <label>
-                <span>Desde</span>
-                <input type="date" data-home-date="from" />
-              </label>
-              <label>
-                <span>Hasta</span>
-                <input type="date" data-home-date="to" />
-              </label>
-            </div>
-            <div class="performance-stats">
-              <div><span>Apuestas registradas</span><strong data-home-stat="settled"><span class="stat-skeleton" aria-label="Cargando"></span></strong><small>Actualizando el registro…</small></div>
-              <div><span>Balance</span><strong data-home-stat="balance"><span class="stat-skeleton" aria-label="Cargando"></span></strong><small>Actualizando el registro…</small></div>
-              <div><span>Yield</span><strong data-home-stat="yield"><span class="stat-skeleton" aria-label="Cargando"></span></strong><small>Actualizando el registro…</small></div>
-              <div><span>Porcentaje de acierto</span><strong data-home-stat="hit"><span class="stat-skeleton" aria-label="Cargando"></span></strong><small>Actualizando el registro…</small></div>
-            </div>
-            <p class="last-updated" data-home-updated>Actualizando el registro…</p>
-            <p class="data-warning" data-home-warning hidden>No hemos podido actualizar el registro. Se muestran los últimos datos disponibles.</p>
-            <div class="chart-frame" data-performance-chart aria-label="Gráfica de rendimiento">
-              <svg viewBox="0 0 640 240" role="img" aria-label="Evolución de unidades">
-                <path class="chart-grid-line" d="M24 56 H616"></path>
-                <path class="chart-grid-line" d="M24 120 H616"></path>
-                <path class="chart-grid-line" d="M24 184 H616"></path>
-                <path class="chart-area" d="M24 184 L616 184 L616 184 L24 184 Z"></path>
-                <path class="chart-line" d="M24 184 L616 184"></path>
-              </svg>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="section match-feature-panel">
-        <p class="kicker">Inteligencia prepartido</p>
-        <h2>Partidos analizados antes de apostar.</h2>
-        <p>Estamos preparando fichas de LaLiga con forma, contexto, H2H, bajas, probabilidades, cuota justa y apuestas con valor cuando existan. No habrá páginas inventadas: solo contenido útil y trazable.</p>
-        <div class="button-row">
-          <a class="button" href="partidos/">Ver sección de partidos</a>
-          <a class="button button-ghost" href="metodologia.html">Leer metodología</a>
-        </div>
-      </section>
-
-      </template>
-
-      <section class="telegram-section" id="telegram-gratis">
-        <div class="telegram-copy">
-          <p class="kicker">Telegram gratuito</p>
-          <h2>Análisis de fútbol en Telegram</h2>
-          <p>El canal reúne los pronósticos y explica el criterio de cada selección. El registro público muestra su evolución en unidades.</p>
-        </div>
-        <div class="telegram-panel">
-          <ul class="telegram-list">
-            <li>Cuota y unidades de referencia.</li>
-            <li>Explicación de la selección.</li>
-            <li>Cuota mínima cuando corresponda.</li>
-            <li>Resultados ganados y perdidos.</li>
-            <li>Acceso al registro público.</li>
-          </ul>
-          <p>Canal gratuito para mayores de 18 años. Apostar puede causar pérdidas económicas y adicción.</p>
-          <div class="button-row">
-            <a class="button" href="https://t.me/SigmaBetES" target="_blank" rel="noreferrer" data-telegram-link>Entrar al Telegram gratuito</a>
           </div>
-          <strong>Más datos. Menos fe.</strong>
+          <aside>
+            <div class="sb-section-title"><h2>Rendimiento</h2><a href="/registro.html">Ver registro <svg class="sb-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
+            <div class="sb-period" role="group" aria-label="Apuestas cerradas incluidas en el balance">
+              <button type="button" data-limit="10" aria-pressed="false">Últimas 10</button>
+              <button type="button" data-limit="30" aria-pressed="false">Últimas 30</button>
+              <button type="button" data-limit="0" aria-pressed="true">Histórico</button>
+            </div>
+            <div data-performance aria-live="polite"><div class="sb-loading">Consultando resultados…</div></div>
+            <div class="sb-channel" id="telegram-gratis">
+              <svg class="sb-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 18-7-5 18-5-7-8-4Zm8 4L21 3"/></svg>
+              <h3>SigmaBet en Telegram</h3>
+              <p>Recibe cada pronóstico con su cuota, stake y enlace al análisis completo.</p>
+              <a class="sb-action" href="https://t.me/SigmaBetES" rel="noreferrer" target="_blank">Ver canal gratuito ↗</a>
+            </div>
+          </aside>
         </div>
-      </section>
-
-      <section class="qa-home">
-        <div class="home-section-title">
-          <p class="kicker">Q&A</p>
-          <h2>Preguntas rápidas.</h2>
-        </div>
-        <div class="qa-list">
-          <details open>
-            <summary>¿Hay apuestas seguras?</summary>
-            <p>No. Cualquier apuesta puede perder. SigmaBet trabaja con lectura, datos y gestión de riesgo, no con promesas.</p>
-          </details>
-          <details>
-            <summary>¿Cuándo se publica una apuesta?</summary>
-            <p>Solo cuando el análisis de SigmaBet detecta una lectura con valor. Si no hay claridad, no se publica por obligación.</p>
-          </details>
-          <details>
-            <summary>¿Dónde se ven los resultados?</summary>
-            <p>En el registro público. Se muestran apuestas ganadas, perdidas, nulas, pendientes, unidades y evolución.</p>
-          </details>
-        </div>
-      </section>
-
-      <section class="home-responsible">
-        <p class="kicker">Juego responsable</p>
-        <h2>Riesgos del juego y recursos de ayuda</h2>
-        <p>+18. No hay apuestas seguras. Las apuestas implican riesgo y nunca deben usarse para recuperar pérdidas o resolver problemas económicos.</p>
-        <div class="button-row">
-          <a class="button button-ghost" href="juego-responsable.html">Leer juego responsable</a>
-        </div>
+        <p class="sb-disclaimer">+18 · Cualquier apuesta puede perder. Los resultados anteriores no garantizan resultados futuros. <a href="/juego-responsable.html">Juego responsable</a></p>
       </section>
     </main>
-
-    <footer class="site-footer">
-      <div>
-        <a class="brand footer-brand" href="index.html">
-          <img src="assets/img/logo.svg?v=20260709-05" alt="" />
-          <span>SigmaBet</span>
-        </a>
-        <p>Más datos. Menos fe.</p>
-        <p>+18 | Juego responsable. No hay apuestas seguras. Las apuestas implican riesgo.</p>
-      </div>
-      <nav aria-label="Footer"><a href="https://t.me/SigmaBetES" target="_blank" rel="noreferrer" data-telegram-link>Telegram gratis</a><a href="https://x.com/SigmaBetES" target="_blank" rel="noreferrer">X: @SigmaBetES</a><a href="mailto:sigmabet.com@gmail.com">sigmabet.com@gmail.com</a><a href="partidos/">Partidos</a>
-        <a href="metodologia.html">Metodología</a><a href="registro.html">Registro</a><a href="normas.html">Normas</a><a href="legal.html">Legal</a><a href="privacidad.html">Privacidad</a><a href="juego-responsable.html">Juego responsable</a></nav>
-      <p class="copyright">SigmaBet © 2026</p>
-    </footer>
+    <!--sb-footer-->
   </body>
 </html>

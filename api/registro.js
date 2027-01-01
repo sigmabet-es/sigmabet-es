@@ -36,13 +36,14 @@ const numberFrom = (value) => {
     String(value ?? "")
       .replace("%", "")
       .replace("u", "")
+      .replace("−", "-")
       .replace(",", ".")
       .replace(/[^\d.-]/g, "")
   );
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const hasNumber = (value) => Number.isFinite(numberFrom(value)) && String(value ?? "").trim() !== "";
+const hasNumber = (value) => /^[+−-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)\s*u?$/i.test(text(value));
 
 const parseDate = (value) => {
   const raw = text(value);
@@ -101,21 +102,26 @@ const aliases = {
   idPublicacion: ["id publicacion", "id de publicacion"],
   publicadoEn: ["publicado en", "fecha y hora de publicacion"],
   mercado: ["mercado"],
-  probabilidadEstimada: ["probabilidad estimada", "probabilidad del modelo"],
+  probabilidadEstimada: ["probabilidad estimada", "probabilidad del modelo", "prob. sigma"],
   competition: ["competicion", "competición"],
   partido: ["partido", "evento"],
   apuesta: ["apuesta", "pick"],
   casa: ["casa", "bookie", "casa de apuestas"],
   cuota: ["cuota", "odd"],
   cuotaNull: ["cuota null"],
-  valorSigma: ["ev estimado"],
+  valorSigma: ["ev estimado", "valor sigma"],
   resultado: ["resultado"],
   stake: ["stake"],
   profit: ["u / profit", "u/profit", "profit", "unidades"],
   acumulado: ["acumulado", "balance", "balance acumulado"],
   datos: ["datos/estadisticas", "datos/estadísticas", "datos", "estadisticas", "estadísticas"],
   resumen: ["resumen", "comentario"],
-  notas: ["notas", "nota"],
+  argumento: ["argumento", "argumentacion", "analisis", "analisis detallado"],
+  riesgo: ["riesgo", "riesgo principal"],
+  fuente: ["fuente", "fuentes"],
+  corte: ["corte", "fecha de corte"],
+  hora: ["hora", "horario"],
+  zona: ["zona", "zona horaria"],
   resultadoSelecciones: [
     "resultado selecciones",
     "resultado seleccion",
@@ -150,13 +156,18 @@ const isValidRow = (row, seen) => {
     "rojo",
     "loss",
     "nulo",
+    "nula",
+    "anulado",
+    "anulada",
+    "cancelado",
+    "cancelada",
     "void",
     "push",
     "pendiente",
     "",
   ];
   const duplicateKey = row.idPublicacion
-    ? JSON.stringify(["id", row.idPublicacion])
+    ? JSON.stringify(["id", row.idPublicacion.toLowerCase()])
     : JSON.stringify([row.fecha, row.partido, row.apuesta, row.cuota, row.stake].map(normalize));
   const valid =
     parseDate(row.fecha) &&
@@ -165,10 +176,13 @@ const isValidRow = (row, seen) => {
     hasNumber(row.cuota) &&
     hasNumber(row.stake) &&
     validResults.includes(result) &&
-    (result === "pendiente" || result === "" || hasNumber(row.profit)) &&
-    !seen.has(duplicateKey);
+    (result === "pendiente" || result === "" || hasNumber(row.profit));
 
-  if (valid) seen.add(duplicateKey);
+  if (valid && seen.has(duplicateKey)) {
+    if (row.idPublicacion) seen.get(duplicateKey).idConflict = true;
+    return false;
+  }
+  if (valid) seen.set(duplicateKey, row);
   return Boolean(valid);
 };
 
@@ -184,7 +198,7 @@ const parseRows = (csv) => {
   if (headerIndex < 0) throw new Error("No se encontró la cabecera del registro.");
 
   const headers = rows[headerIndex];
-  const seen = new Set();
+  const seen = new Map();
 
   return rows
     .slice(headerIndex + 1)
@@ -193,11 +207,19 @@ const parseRows = (csv) => {
       const tipo = getCell(row, headers, "tipo");
 
       const metadata = {};
-      for (const key of ["idPublicacion", "publicadoEn", "mercado", "probabilidadEstimada"]) {
+      for (const key of ["idPublicacion", "publicadoEn", "mercado", "probabilidadEstimada",
+        "argumento", "riesgo", "fuente", "corte", "hora", "zona"]) {
         const value = text(getCell(row, headers, key));
         if (value) metadata[key] = value;
       }
 
+      // Tracking histórico guarda el texto del análisis en Datos/Estadísticas.
+      let datos = getCell(row, headers, "datos");
+      const legacy = text(datos).match(/^(?:📊\s*)?Argumentos?\s*:?\s*\n([\s\S]+)$/iu);
+      if (legacy && !metadata.argumento) {
+        metadata.argumento = legacy[1].replace(/^[ \t]*[▪◾]️?[ \t]*/gmu, "").trim();
+        datos = "";
+      }
       return {
         ...metadata,
         fecha: getCell(row, headers, "fecha"),
@@ -212,9 +234,8 @@ const parseRows = (csv) => {
         stake: getCell(row, headers, "stake"),
         profit: getCell(row, headers, "profit"),
         acumulado: getCell(row, headers, "acumulado"),
-        datos: getCell(row, headers, "datos"),
+        datos,
         resumen: getCell(row, headers, "resumen"),
-        notas: getCell(row, headers, "notas"),
         resultadoSelecciones: getCell(row, headers, "resultadoSelecciones"),
         tipo: tipo || (normalize(apuesta).includes("dorado") || normalize(apuesta).includes("senal sigma") ? "Señal Sigma" : "Gratis"),
       };
@@ -230,9 +251,14 @@ const isWin = (row) => ["ganado", "ganada", "verde", "win"].includes(normalize(r
 
 const calculateSummary = (rows) => {
   const settled = rows.filter(isSettled);
-  const balance = rows.reduce((sum, row) => sum + numberFrom(row.profit), 0);
+  // Tracking redondea cada beneficio por separado. Solo aceptar diferencias de redondeo.
+  const sum = settled.reduce((total, row) => total + numberFrom(row.profit), 0);
+  const last = settled.at(-1)?.acumulado;
+  const balance = /\d/.test(last || "") && Math.abs(numberFrom(last) - sum) <= 0.010001
+    ? numberFrom(last) : sum;
   const stake = settled.reduce((sum, row) => sum + (numberFrom(row.stake) || 1), 0);
   const wins = settled.filter(isWin).length;
+  const losses = settled.filter(row => ["perdido","perdida","rojo","loss"].includes(normalize(row.resultado))).length;
   const avgOdd = settled.length ? settled.reduce((sum, row) => sum + numberFrom(row.cuota), 0) / settled.length : 0;
   const round = (value) => Number(value.toFixed(4));
 
@@ -242,7 +268,7 @@ const calculateSummary = (rows) => {
     wins,
     balance: round(balance),
     yield: round(stake ? balance / stake : 0),
-    hitRate: round(settled.length ? wins / settled.length : 0),
+    hitRate: wins + losses ? round(wins / (wins + losses)) : null,
     avgOdd: round(avgOdd),
     avgStake: round(settled.length ? stake / settled.length : 0),
   };
@@ -263,6 +289,11 @@ const json = (payload, status, cacheControl) => Response.json(payload, {
 async function getResponse(sheetUrl = DEFAULT_SHEET_URL) {
   try {
     const source = new URL(sheetUrl);
+    // El enlace general de este libro abre el resumen, no las filas de Tracking.
+    const tracking = new URL(DEFAULT_SHEET_URL);
+    if (source.origin === tracking.origin && source.pathname === tracking.pathname && !source.searchParams.has("gid")) {
+      source.search = tracking.search;
+    }
     source.searchParams.set("_", Date.now());
     const response = await fetch(source.href, {
       cache: "no-store",
@@ -273,6 +304,10 @@ async function getResponse(sheetUrl = DEFAULT_SHEET_URL) {
 
     const rows = parseRows(await response.text());
     const payload = buildPayload(rows, "fresh");
+    if (source.hostname === "127.0.0.1" && response.headers.has("x-tracking-snapshot")) {
+      payload.updatedAt = response.headers.get("x-tracking-snapshot");
+      payload.source = "stale";
+    }
     lastSuccessfulRegistry = { sheetUrl, payload };
     return json(payload, 200, "public, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400");
   } catch {
@@ -296,3 +331,7 @@ module.exports = async function handler(_req, res) {
   res.end(await response.text());
 };
 module.exports.getResponse = getResponse;
+
+module.exports.fromCSV = csv => buildPayload(parseRows(csv), "fresh");
+
+module.exports.trackingUrl = DEFAULT_SHEET_URL;

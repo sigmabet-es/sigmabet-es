@@ -23,7 +23,9 @@ jobs:
         with:
           node-version: '22'
       - name: Verificar registro y acceso privado
-        run: node --test tools/tests/cloudflare-worker.test.mjs tools/test-private-access.cjs tools/test-void-selections.cjs
+        run: node --test tools/tests/*.test.mjs tools/tests/*.test.js tools/test-private-access.cjs tools/test-void-selections.cjs tools/test-daily-studio.cjs tools/test-monthly-balance.cjs
+      - name: Comprobar navegación y estructura de las páginas públicas
+        run: node tools/build-netlify.mjs --cloudflare && node tools/check-public-pages.mjs
       - name: Desplegar Worker
         env:
           CLOUDFLARE_ACCOUNT_ID: e1247a93f549292e9b0c57760da1e4a6

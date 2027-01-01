@@ -1,7 +1,114 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>Exportar apuestas | SigmaBet</title><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/admin-apuestas.css"><script src="/assets/js/main.js?v=20261209-dgoj-privado" defer></script><script src="/assets/js/admin-picks-data.js?v=20261024-01" defer></script><script src="/assets/js/admin-apuestas.js?v=20261209-dgoj-privado" defer></script><link rel="stylesheet" href="/assets/css/admin-navigation.css?v=20261024-01"></head>
-<body><main class="export-admin" data-admin-export data-sheet-url="https://docs.google.com/spreadsheets/d/e/2PACX-1vQF6IjnBd19bjJ8Ws5La0n8FBKmh-ad3Kfj89CQRCKi3JrbsTGcuIn6WJaqkQXL_A/pub?gid=544576635&amp;single=true&amp;output=csv">
-<header class="export-heading"><div><p class="kicker">SIGMABET · ADMIN</p><h1>Preparar publicación</h1><p>Prepara una tarjeta para Telegram desde un pendiente o introduce manualmente un resultado.</p></div><nav class="admin-page-actions" aria-label="Navegación del panel"><a class="admin-back-link" href="/admin/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg><span>Volver al panel</span></a><a class="admin-signout-link" href="?logout=1">Cerrar sesión</a></nav></header>
-<div class="export-layout"><section class="export-controls"><label>Apuesta pendiente<select data-pending-select disabled><option>Cargando apuestas…</option></select></label><p data-export-status role="status" aria-live="polite">Conectando con el registro…</p><details><summary>Importar CSV del Excel</summary><p>Exporta la hoja de apuestas como CSV. El archivo se procesa en este navegador.</p><input type="file" accept=".csv,text/csv" data-csv-file aria-label="Importar hoja de apuestas"></details>
-<form data-export-form><label>Fecha<input name="date" required></label><label>Competición<input name="competition" required></label><label>Encuentro<input name="match" required></label><label>Selecciones<textarea name="pick" rows="5" required placeholder="Una selección por línea"></textarea></label><div class="export-metrics"><label>Estado<select name="result"><option>Pendiente</option><option>Ganada</option><option>Perdida</option><option>Anulada</option></select></label><label>Balance en unidades<input name="profit" placeholder="+1,20 u"></label><label>Cuota<input name="odd" required></label><label>Valor Sigma<input name="valorSigma"></label><label>Unidades / stake<input name="stake" required></label></div><button class="button" type="submit">Actualizar vista previa</button><button class="button" type="button" data-download-pick disabled>Descargar PNG</button></form></section>
-<section class="export-preview" aria-label="Vista previa de la publicación"><div data-export-preview>Selecciona una apuesta o importa tu CSV.</div></section></div></main></body></html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Generador de apuestas | SigmaBet</title>
+  <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/sigma.css">
+  <link rel="stylesheet" href="/assets/css/admin-apuestas.css">
+  <script src="/assets/js/admin-picks-data.js?v=20261218" defer></script>
+  <script type="module" src="/assets/js/admin-apuestas.js"></script>
+</head>
+<body class="sb-site">
+  <main class="sb-width editor">
+    <header>
+      <a class="sb-brand" href="/admin/"><b>σ</b>SigmaBet</a>
+      <nav><a href="/admin/">Volver al panel</a><a href="?logout=1" data-logout>Cerrar sesión</a></nav>
+    </header>
+    <h1>Generador de apuestas</h1>
+    <div class="sb-tabs generator-mode" role="group" aria-label="Tipo de imagen">
+      <button type="button" data-single aria-pressed="true">Una apuesta</button>
+      <button type="button" data-daily aria-pressed="false" disabled>Resultados del día</button>
+    </div>
+    <div class="workspace">
+      <div>
+        <section class="panel" data-day-panel hidden>
+          <div class="row"><h2>Resultados del día</h2><button class="sb-action" data-day-refresh>Actualizar hoja</button></div>
+          <label>Fecha de las apuestas<select data-day-date></select></label>
+          <p data-day-status role="status"></p>
+          <div data-day-list></div>
+        </section>
+        <section class="panel" data-single-panel>
+          <div class="row"><h2>Elige una apuesta</h2><button class="sb-action" data-refresh>Actualizar hoja</button></div>
+          <fieldset class="picker" data-picker disabled>
+            <legend class="sb-vh">Buscar una apuesta</legend>
+            <div class="pick-tools">
+              <input type="search" data-search aria-label="Buscar por equipo, liga, fecha o selección" placeholder="Equipo, liga, fecha o selección…" autocomplete="off">
+              <select data-state-filter aria-label="Filtrar por estado">
+                <option value="">Todas</option><option value="pending">Pendientes</option>
+                <option value="win">Ganadas</option><option value="loss">Perdidas</option><option value="void">Anuladas</option>
+              </select>
+            </div>
+            <div class="row"><span data-count role="status">Cargando apuestas…</span><button type="button" class="link" data-clear>Limpiar filtros</button></div>
+            <div data-options role="group" aria-label="Apuestas disponibles"></div>
+          </fieldset>
+          <p data-feed-status role="status"></p>
+          <details class="alternatives"><summary>Otras opciones</summary>
+          <div class="row">
+            <label class="upload">Importar CSV<input type="file" accept=".csv,text/csv" data-csv-file></label>
+            <button type="button" class="link" data-manual>Crear tarjeta manual</button>
+          </div>
+          <form data-export-form hidden>
+            <div class="pair"><label>Fecha<input name="fecha" required placeholder="dd/mm/aaaa"></label><label>Competición<input name="competition" required maxlength="100"></label></div>
+            <label>Partido<input name="partido" required maxlength="200"></label>
+            <label>Selecciones<textarea name="apuesta" rows="3" required maxlength="1200" placeholder="Una por línea"></textarea></label>
+            <div class="pair">
+              <label>Cuota<input name="cuota" required inputmode="decimal" maxlength="10"></label>
+              <label>Stake<input name="stake" required maxlength="12"></label>
+              <label>Valor Sigma<input name="valorSigma" maxlength="16"></label>
+              <label>Hora y zona<input name="hora" maxlength="60"></label>
+              <label>Estado<select name="resultado"><option>Pendiente</option><option>Ganada</option><option>Perdida</option><option>Anulada</option></select></label>
+              <label>Balance en unidades<input name="profit" placeholder="+1,20" maxlength="12"></label>
+            </div>
+            <button class="sb-primary">Generar vista previa</button>
+          </form>
+          </details>
+        </section>
+        <section class="panel caption-panel" data-caption-panel>
+          <div class="row"><h2>Mensaje de Telegram</h2><button class="sb-primary" data-copy disabled>Copiar mensaje</button></div>
+          <div class="telegram-message" data-message aria-live="polite">Elige una apuesta para ver el mensaje.</div>
+          <div class="row">
+            <a data-open target="_blank" rel="noopener noreferrer" hidden>Abrir ficha ↗</a>
+
+          </div>
+          <p data-copy-status role="status"></p>
+          <details data-plain hidden>
+            <summary>Texto con enlace visible</summary>
+            <textarea aria-label="Mensaje en texto plano" data-caption readonly rows="11"></textarea>
+            <button class="link" data-copy-url disabled>Copiar enlace</button>
+          </details>
+        </section>
+      </div>
+      <section class="panel proof">
+        <div class="row">
+          <h2>Vista previa</h2>
+          <div class="sb-tabs" data-proof-tabs role="group" aria-label="Vista previa">
+            <button type="button" data-tab="art" aria-pressed="true">Imagen</button>
+            <button type="button" data-tab="web" aria-pressed="false">Ficha web</button>
+          </div>
+        </div>
+        <div data-web hidden></div>
+        <div data-art>
+          <div data-card>
+            <div data-export-preview>Elige una apuesta para preparar la tarjeta.</div>
+            <div class="row export-actions">
+              <span data-export-status role="status"></span>
+              <button class="sb-primary" data-download-pick disabled>Descargar PNG</button>
+            </div>
+            <details class="notice-check">
+              <summary>Revisar aviso DGOJ</summary>
+              <p data-warning></p>
+              <p>Adjunta el PNG completo, sin recortar ni cubrir la banda. Revisa la legibilidad en móvil y conserva el enlace a <a href="https://www.juegoseguro.es/" target="_blank" rel="noopener">Juego Seguro</a> en el mensaje.</p>
+              <a href="https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20745" target="_blank" rel="noopener">Consultar los anexos del BOE ↗</a>
+            </details>
+          </div>
+
+
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -6,7 +6,6 @@ export const gaming = {
   minimumArea: .20,
   duration: 5000,
   permanentTopNotice: false,
-  frequency: 'session',
   messages: [
     { file: '08.png', width: 1636, height: 1134, text: 'la ludopatía es un riesgo del juego' },
     { file: '09.png', width: 1560, height: 1077, text: 'las pérdidas del total de jugadores superan en 4 veces sus ganancias' },
@@ -24,4 +23,4 @@ export function warningSize(width, height, ratio, controlsHeight = 62) {
   return Math.max(1, imageWidth);
 }
 
-export const noticeHead = '<link rel="stylesheet" href="/assets/css/dgoj-notice.css?v=20261209-3"><script type="module" src="/assets/js/dgoj-notice.js?v=20261209-3"></script>';
+export const noticeHead = '<link rel="stylesheet" href="/assets/css/dgoj-notice.css?v=20270101-1"><script type="module" src="/assets/js/dgoj-notice.js?v=20270101-1"></script>';

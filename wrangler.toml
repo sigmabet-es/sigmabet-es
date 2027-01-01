@@ -19,3 +19,11 @@ class_name = "DgojRotation"
 [[migrations]]
 tag = "dgoj-rotation-v1"
 new_sqlite_classes = ["DgojRotation"]
+
+[[durable_objects.bindings]]
+name = "PUBLICATIONS"
+class_name = "Publications"
+
+[[migrations]]
+tag = "publications-v1"
+new_sqlite_classes = ["Publications"]
