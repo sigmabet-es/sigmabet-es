@@ -1,0 +1,103 @@
+import { age, gaming, warningSize } from './responsible-gaming.mjs';
+
+const key = 'sigmabet:aviso-publico:' + gaming.version;
+
+function internalVisit() {
+  const navigation = performance.getEntriesByType('navigation')[0];
+  if (navigation?.type === 'reload') return false;
+  try {
+    if (sessionStorage.getItem(key) !== '1') return false;
+    return navigation?.type === 'back_forward' ||
+      (document.referrer && new URL(document.referrer).origin === location.origin);
+  } catch {
+    return false;
+  }
+}
+
+async function nextModel() {
+  try {
+    const response = await fetch('/api/juego-seguro/aviso', {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(2000),
+    });
+    if (response.ok) {
+      const { index } = await response.json();
+      if (Number.isInteger(index) && gaming.messages[index]) return gaming.messages[index];
+    }
+  } catch { /* Keep the warning available when the rotation service is unreachable. */ }
+  return gaming.messages[Math.floor(Math.random() * gaming.messages.length)];
+}
+
+async function show() {
+  if (/^\/admin(?:\/|$)/i.test(location.pathname) || internalVisit()) return;
+  const model = await nextModel();
+  const dialog = document.createElement('dialog');
+  dialog.className = 'dgoj-dialog';
+  dialog.setAttribute('aria-label', 'Advertencia de juego seguro');
+  const link = document.createElement('a');
+  link.className = 'dgoj-official';
+  link.href = gaming.safeUrl;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  const picture = new Image(model.width, model.height);
+  picture.alt = `${model.text}. ${age}. www.juegoseguro.es.`;
+  picture.src = '/assets/img/dgoj/' + model.file;
+  const close = document.createElement('button');
+  close.className = 'dgoj-close';
+  close.type = 'button';
+  close.autofocus = true;
+  close.setAttribute('aria-label', 'Cerrar aviso');
+  close.innerHTML = '<span aria-hidden="true">×</span>';
+  close.addEventListener('click', () => dialog.close());
+  try {
+    await picture.decode();
+    link.append(picture);
+  } catch {
+    console.warn('SigmaBet: no se pudo cargar el modelo oficial de juego seguro.');
+    const headline = document.createElement('strong');
+    headline.textContent = model.text;
+    const support = document.createElement('span');
+    support.textContent = age + ' · www.juegoseguro.es';
+    link.classList.add('dgoj-text-fallback');
+    link.append(headline, support);
+  }
+  const opener = document.activeElement;
+  dialog.append(link, close);
+  document.body.append(dialog);
+
+  const viewport = window.visualViewport;
+  const size = () => {
+    const width = viewport?.width ?? document.documentElement.clientWidth;
+    const height = viewport?.height ?? document.documentElement.clientHeight;
+    const closeSpace = 52;
+    const imageWidth = warningSize(width, height, model.height / model.width, 2 * closeSpace);
+    link.style.width = imageWidth + 'px';
+  };
+  window.addEventListener('resize', size);
+  viewport?.addEventListener('resize', size);
+  let frame;
+  let previous;
+  let elapsed = 0;
+  const reset = () => { previous = undefined; };
+  const onFrame = (now) => {
+    if (!document.hidden && previous !== undefined) elapsed += now - previous;
+    previous = document.hidden ? undefined : now;
+    if (elapsed < gaming.duration) frame = requestAnimationFrame(onFrame);
+    else dialog.close();
+  };
+  document.addEventListener('visibilitychange', reset);
+  dialog.addEventListener('close', () => {
+    cancelAnimationFrame(frame);
+    document.removeEventListener('visibilitychange', reset);
+    window.removeEventListener('resize', size);
+    viewport?.removeEventListener('resize', size);
+    dialog.remove();
+    if (opener && opener !== document.body && opener.isConnected) opener.focus();
+  }, { once: true });
+  size();
+  dialog.showModal();
+  size();
+  try { sessionStorage.setItem(key, '1'); } catch { /* Se repetirá si el navegador bloquea el almacenamiento. */ }
+  frame = requestAnimationFrame(onFrame);
+}
+
+show();

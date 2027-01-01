@@ -2,31 +2,66 @@
   const root=document.querySelector('[data-monthly-studio]');if(!root)return;
   const $=selector=>root.querySelector(selector), data=window.SigmaMonthlyData, art=window.SigmaMonthlyArt;
   const year=$('[data-year]'),month=$('[data-month]'),download=$('[data-download]'),status=$('[data-art-status]'),feed=$('[data-feed-status]'),preview=$('[data-preview]');
+  const dgoj = import('/admin/aviso-dgoj/art.mjs');
   let rows=[],available=[],canvas=null,revision=0,loadRevision=0,stale=false;
+  const annual=()=>root.dataset.period==='anual';
+  const period=()=>annual()?year.value:month.value;
+  let layout='evolucion';
+  const byMonth=()=>annual() && layout==='meses';
+  root.querySelectorAll('[data-layout]').forEach(button=>button.addEventListener('click',()=>{
+    if(layout===button.dataset.layout)return;
+    layout=button.dataset.layout;
+    root.querySelectorAll('[data-layout]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.layout===layout)));
+    if(!year.disabled)render({imageOnly:true});
+  }));
+  const setMode=mode=>{
+    root.dataset.period=mode;
+    $('[data-annual-formats]').hidden=!annual();
+    $('[data-heading]').textContent=mode;
+    $('[data-month-field]').hidden=annual();
+    root.querySelectorAll('[data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
+  };
+  setMode(new URLSearchParams(location.search).get('periodo')==='anual'?'anual':'mensual');
+  root.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{
+    setMode(button.dataset.mode);
+    const url=new URL(location.href);
+    if(annual())url.searchParams.set('periodo','anual');
+    else url.searchParams.delete('periodo');
+    history.replaceState(null,'',url);
+    if(!year.disabled)render();
+  }));
   const currentMonth=()=>{
     const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Atlantic/Canary',year:'numeric',month:'2-digit'}).formatToParts(new Date());
     return `${parts.find(p=>p.type==='year').value}-${parts.find(p=>p.type==='month').value}`;
   };
   const clear=message=>{window.SigmaMonthlyTelegram?.update(null);revision++;canvas=null;download.disabled=true;preview.replaceChildren();const p=document.createElement('p');p.textContent=message;preview.append(p);status.textContent=message;root.querySelectorAll('[data-summary]').forEach(el=>{el.textContent='—';el.className='';});};
-  const render=async()=>{
+  const render=async({imageOnly=false}={})=>{
     const version=++revision;canvas=null;download.disabled=true;
-    if(!month.value){clear('No hay meses disponibles en el registro.');return;}
+    if(!period()){clear('No hay periodos disponibles en el registro.');return;}
     try{
-      const summary=data.summarize(rows,month.value);
-      const provisional=summary.month>=currentMonth() || summary.pending>0 || stale;
+      const summary=data.summarize(rows,period());
+      $('[data-period-label]').textContent=annual()?'Año '+period():art.monthLabel(period()).replace(/^./,c=>c.toUpperCase());
+      const provisional=summary.month>=currentMonth().slice(0,summary.month.length) || summary.pending>0 || stale;
       for(const key of ['balance','yield','settled','pending']){
         const el=$(`[data-summary="${key}"]`),value=summary[key];
         el.textContent=key==='balance'?`${art.signed(value)} u`:key==='yield'?(value===null?'—':`${art.signed(value)} %`):value;
         el.className=['balance','yield'].includes(key)?(value>0?'positive':value<0?'negative':''):'';
       }
-      $('[data-month-note]').textContent=summary.issues.length?summary.issues.join(' '):!summary.settled?'Este mes todavía no tiene apuestas cerradas.':`${provisional?'Balance provisional.':'Mes cerrado.'} ${summary.pending?'Las apuestas pendientes quedan fuera del balance.':''} ${!summary.stakeComplete?'Falta stake válido en alguna apuesta: el yield no se mostrará.':''}`;
+      $('[data-month-note]').textContent=summary.issues.length?summary.issues.join(' '):!summary.settled?'Este periodo todavía no tiene apuestas cerradas.':`${provisional?'Balance provisional.':'Periodo cerrado.'} ${summary.pending?'Las apuestas pendientes quedan fuera del balance.':''} ${!summary.stakeComplete?'Falta stake válido en alguna apuesta: el yield no se mostrará.':''}`;
       if(summary.issues.length){clear('Corrige los datos señalados antes de generar la imagen.');return;}
-      if(!summary.settled){clear('Este mes todavía no tiene apuestas cerradas.');return;}
-      window.SigmaMonthlyTelegram?.update(summary,{provisional});
+      if(!summary.settled){clear('Este periodo todavía no tiene apuestas cerradas.');return;}
+      if(!imageOnly)window.SigmaMonthlyTelegram?.update(summary,{provisional});
       status.textContent='Generando imagen…';
-      const next=await art.render(summary,{provisional});
+      const raw=await art.render(summary,{byMonth:byMonth()});
+      if(version!==revision)return;
+      const {composeNotice,publicationId}=await dgoj;
+      const next=await composeNotice(raw,await publicationId(byMonth()?'balance-mes-a-mes':'balance-'+root.dataset.period, summary));
       if(version!==revision)return;
       canvas=next;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`Balance de ${art.monthLabel(summary.month)}: ${art.signed(summary.balance)} unidades. ${summary.wins} ganadas, ${summary.losses} perdidas y ${summary.voids} anuladas.`);
+      if(byMonth()){
+        const months=summary.monthlyBalances.map((amount,i)=>art.monthNames[i]+' '+(amount===null?'sin apuestas cerradas':art.signed(amount)+' u'));
+        canvas.setAttribute('aria-label',`Resultados de ${summary.month}. `+months.join('. '));
+      }
       preview.replaceChildren(canvas);download.disabled=false;status.textContent=provisional?'Imagen lista · Balance provisional.':'Imagen lista para descargar.';
     }catch(error){if(version===revision)clear(error.message || 'No se pudo generar la imagen.');}
   };
@@ -72,10 +107,11 @@
     finally{event.target.value='';}
   });
   download.addEventListener('click',async()=>{
-    if(!canvas)return;const target=canvas,selectedMonth=month.value;download.disabled=true;
+    if(!canvas)return;const target=canvas,selectedPeriod=period()+(byMonth()?'-mes-a-mes':'');download.disabled=true;
     try{
+      await (await dgoj).finalizeNotice(target);
       const blob=await new Promise(resolve=>target.toBlob(resolve,'image/png'));if(!blob)throw new Error('PNG vacío');
-      const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`sigmabet-balance-${selectedMonth}.png`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+      const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`sigmabet-balance-${selectedPeriod}.png`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
       if(canvas===target)status.textContent='Imagen descargada.';
     }catch{if(canvas===target)status.textContent='No se pudo descargar. Vuelve a intentarlo.';}
     finally{download.disabled=!canvas;}

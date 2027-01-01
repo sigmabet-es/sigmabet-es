@@ -13,16 +13,10 @@ const applyVoidAdjustment = (row) => {
   return {...base, cuotaOriginal: original, cuota: raw, cuotaAjustada: true};
 };
 
-const SHEET_URL =
-  process.env.SIGMABET_REGISTRY_CSV_URL ||
+const DEFAULT_SHEET_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vQF6IjnBd19bjJ8Ws5La0n8FBKmh-ad3Kfj89CQRCKi3JrbsTGcuIn6WJaqkQXL_A/pub?gid=544576635&single=true&output=csv";
 
-const memoryCache = globalThis.__sigmabetRegistryCache || {
-  payload: null,
-  updatedAt: "",
-};
-
-globalThis.__sigmabetRegistryCache = memoryCache;
+let lastSuccessfulRegistry;
 
 const normalize = (value) =>
   String(value || "")
@@ -42,13 +36,14 @@ const numberFrom = (value) => {
     String(value ?? "")
       .replace("%", "")
       .replace("u", "")
+      .replace("−", "-")
       .replace(",", ".")
       .replace(/[^\d.-]/g, "")
   );
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const hasNumber = (value) => Number.isFinite(numberFrom(value)) && String(value ?? "").trim() !== "";
+const hasNumber = (value) => /^[+−-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)\s*u?$/i.test(text(value));
 
 const parseDate = (value) => {
   const raw = text(value);
@@ -104,20 +99,29 @@ const parseCsv = (csv) => {
 
 const aliases = {
   fecha: ["fecha"],
+  idPublicacion: ["id publicacion", "id de publicacion"],
+  publicadoEn: ["publicado en", "fecha y hora de publicacion"],
+  mercado: ["mercado"],
+  probabilidadEstimada: ["probabilidad estimada", "probabilidad del modelo", "prob. sigma"],
   competition: ["competicion", "competición"],
   partido: ["partido", "evento"],
   apuesta: ["apuesta", "pick"],
   casa: ["casa", "bookie", "casa de apuestas"],
   cuota: ["cuota", "odd"],
   cuotaNull: ["cuota null"],
-    valorSigma: ["ev estimado"],
+  valorSigma: ["ev estimado", "valor sigma"],
   resultado: ["resultado"],
   stake: ["stake"],
   profit: ["u / profit", "u/profit", "profit", "unidades"],
   acumulado: ["acumulado", "balance", "balance acumulado"],
   datos: ["datos/estadisticas", "datos/estadísticas", "datos", "estadisticas", "estadísticas"],
   resumen: ["resumen", "comentario"],
-  notas: ["notas", "nota"],
+  argumento: ["argumento", "argumentacion", "analisis", "analisis detallado"],
+  riesgo: ["riesgo", "riesgo principal"],
+  fuente: ["fuente", "fuentes"],
+  corte: ["corte", "fecha de corte"],
+  hora: ["hora", "horario"],
+  zona: ["zona", "zona horaria"],
   resultadoSelecciones: [
     "resultado selecciones",
     "resultado seleccion",
@@ -152,12 +156,19 @@ const isValidRow = (row, seen) => {
     "rojo",
     "loss",
     "nulo",
+    "nula",
+    "anulado",
+    "anulada",
+    "cancelado",
+    "cancelada",
     "void",
     "push",
     "pendiente",
     "",
   ];
-  const duplicateKey = [row.fecha, row.partido, row.apuesta, row.cuota, row.stake].map(normalize).join("|");
+  const duplicateKey = row.idPublicacion
+    ? JSON.stringify(["id", row.idPublicacion.toLowerCase()])
+    : JSON.stringify([row.fecha, row.partido, row.apuesta, row.cuota, row.stake].map(normalize));
   const valid =
     parseDate(row.fecha) &&
     text(row.partido) &&
@@ -165,10 +176,13 @@ const isValidRow = (row, seen) => {
     hasNumber(row.cuota) &&
     hasNumber(row.stake) &&
     validResults.includes(result) &&
-    (result === "pendiente" || result === "" || hasNumber(row.profit)) &&
-    !seen.has(duplicateKey);
+    (result === "pendiente" || result === "" || hasNumber(row.profit));
 
-  if (valid) seen.add(duplicateKey);
+  if (valid && seen.has(duplicateKey)) {
+    if (row.idPublicacion) seen.get(duplicateKey).idConflict = true;
+    return false;
+  }
+  if (valid) seen.set(duplicateKey, row);
   return Boolean(valid);
 };
 
@@ -184,7 +198,7 @@ const parseRows = (csv) => {
   if (headerIndex < 0) throw new Error("No se encontró la cabecera del registro.");
 
   const headers = rows[headerIndex];
-  const seen = new Set();
+  const seen = new Map();
 
   return rows
     .slice(headerIndex + 1)
@@ -192,7 +206,22 @@ const parseRows = (csv) => {
       const apuesta = getCell(row, headers, "apuesta");
       const tipo = getCell(row, headers, "tipo");
 
+      const metadata = {};
+      for (const key of ["idPublicacion", "publicadoEn", "mercado", "probabilidadEstimada",
+        "argumento", "riesgo", "fuente", "corte", "hora", "zona"]) {
+        const value = text(getCell(row, headers, key));
+        if (value) metadata[key] = value;
+      }
+
+      // Tracking histórico guarda el texto del análisis en Datos/Estadísticas.
+      let datos = getCell(row, headers, "datos");
+      const legacy = text(datos).match(/^(?:📊\s*)?Argumentos?\s*:?\s*\n([\s\S]+)$/iu);
+      if (legacy && !metadata.argumento) {
+        metadata.argumento = legacy[1].replace(/^[ \t]*[▪◾]️?[ \t]*/gmu, "").trim();
+        datos = "";
+      }
       return {
+        ...metadata,
         fecha: getCell(row, headers, "fecha"),
         competition: getCell(row, headers, "competition"),
         partido: getCell(row, headers, "partido"),
@@ -200,14 +229,13 @@ const parseRows = (csv) => {
         casa: getCell(row, headers, "casa"),
         cuota: getCell(row, headers, "cuota"),
         cuotaNull: getCell(row, headers, "cuotaNull"),
-          valorSigma: getCell(row, headers, "valorSigma"),
+        valorSigma: getCell(row, headers, "valorSigma"),
         resultado: getCell(row, headers, "resultado"),
         stake: getCell(row, headers, "stake"),
         profit: getCell(row, headers, "profit"),
         acumulado: getCell(row, headers, "acumulado"),
-        datos: getCell(row, headers, "datos"),
+        datos,
         resumen: getCell(row, headers, "resumen"),
-        notas: getCell(row, headers, "notas"),
         resultadoSelecciones: getCell(row, headers, "resultadoSelecciones"),
         tipo: tipo || (normalize(apuesta).includes("dorado") || normalize(apuesta).includes("senal sigma") ? "Señal Sigma" : "Gratis"),
       };
@@ -223,9 +251,14 @@ const isWin = (row) => ["ganado", "ganada", "verde", "win"].includes(normalize(r
 
 const calculateSummary = (rows) => {
   const settled = rows.filter(isSettled);
-  const balance = rows.reduce((sum, row) => sum + numberFrom(row.profit), 0);
+  // Tracking redondea cada beneficio por separado. Solo aceptar diferencias de redondeo.
+  const sum = settled.reduce((total, row) => total + numberFrom(row.profit), 0);
+  const last = settled.at(-1)?.acumulado;
+  const balance = /\d/.test(last || "") && Math.abs(numberFrom(last) - sum) <= 0.010001
+    ? numberFrom(last) : sum;
   const stake = settled.reduce((sum, row) => sum + (numberFrom(row.stake) || 1), 0);
   const wins = settled.filter(isWin).length;
+  const losses = settled.filter(row => ["perdido","perdida","rojo","loss"].includes(normalize(row.resultado))).length;
   const avgOdd = settled.length ? settled.reduce((sum, row) => sum + numberFrom(row.cuota), 0) / settled.length : 0;
   const round = (value) => Number(value.toFixed(4));
 
@@ -235,7 +268,7 @@ const calculateSummary = (rows) => {
     wins,
     balance: round(balance),
     yield: round(stake ? balance / stake : 0),
-    hitRate: round(settled.length ? wins / settled.length : 0),
+    hitRate: wins + losses ? round(wins / (wins + losses)) : null,
     avgOdd: round(avgOdd),
     avgStake: round(settled.length ? stake / settled.length : 0),
   };
@@ -248,54 +281,57 @@ const buildPayload = (rows, source) => ({
   summary: calculateSummary(rows),
 });
 
-const sendJson = (res, status, payload, cacheControl) => {
-  res.statusCode = status;
-  res.setHeader("content-type", "application/json; charset=utf-8");
-  res.setHeader("cache-control", cacheControl);
-  res.end(JSON.stringify(payload));
-};
+const json = (payload, status, cacheControl) => Response.json(payload, {
+  status,
+  headers: { "cache-control": cacheControl },
+});
 
-module.exports = async function handler(_req, res) {
+async function getResponse(sheetUrl = DEFAULT_SHEET_URL) {
   try {
-    const separator = SHEET_URL.includes("?") ? "&" : "?";
-    const response = await fetch(`${SHEET_URL}${separator}_=${Date.now()}`, {
+    const source = new URL(sheetUrl);
+    // El enlace general de este libro abre el resumen, no las filas de Tracking.
+    const tracking = new URL(DEFAULT_SHEET_URL);
+    if (source.origin === tracking.origin && source.pathname === tracking.pathname && !source.searchParams.has("gid")) {
+      source.search = tracking.search;
+    }
+    source.searchParams.set("_", Date.now());
+    const response = await fetch(source.href, {
       cache: "no-store",
-      headers: {
-        "user-agent": "SigmaBet registry cache",
-      },
+      headers: { "user-agent": "SigmaBet registry cache" },
+      signal: AbortSignal.timeout(8000),
     });
-
     if (!response.ok) throw new Error(`La fuente respondió ${response.status}`);
 
     const rows = parseRows(await response.text());
     const payload = buildPayload(rows, "fresh");
-    memoryCache.payload = payload;
-    memoryCache.updatedAt = payload.updatedAt;
-
-    sendJson(res, 200, payload, "public, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400");
-  } catch {
-    if (memoryCache.payload) {
-      sendJson(
-        res,
-        200,
-        {
-          ...memoryCache.payload,
-          source: "stale",
-          staleReason: "No se pudo actualizar la fuente.",
-        },
-        "public, s-maxage=30, stale-while-revalidate=300"
-      );
-      return;
+    if (source.hostname === "127.0.0.1" && response.headers.has("x-tracking-snapshot")) {
+      payload.updatedAt = response.headers.get("x-tracking-snapshot");
+      payload.source = "stale";
     }
-
-    sendJson(
-      res,
-      503,
-      {
-        source: "error",
-        error: "El registro no está disponible temporalmente. Inténtalo de nuevo más tarde.",
-      },
-      "no-store"
-    );
+    lastSuccessfulRegistry = { sheetUrl, payload };
+    return json(payload, 200, "public, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400");
+  } catch {
+    if (lastSuccessfulRegistry?.sheetUrl === sheetUrl) {
+      return json(
+        { ...lastSuccessfulRegistry.payload, source: "stale", staleReason: "No se pudo actualizar la fuente." },
+        200, "public, s-maxage=30, stale-while-revalidate=300"
+      );
+    }
+    return json({
+      source: "error",
+      error: "El registro no está disponible temporalmente. Inténtalo de nuevo más tarde.",
+    }, 503, "no-store");
   }
+}
+
+module.exports = async function handler(_req, res) {
+  const response = await getResponse(process.env.SIGMABET_REGISTRY_CSV_URL || undefined);
+  res.statusCode = response.status;
+  response.headers.forEach((value, name) => res.setHeader(name, value));
+  res.end(await response.text());
 };
+module.exports.getResponse = getResponse;
+
+module.exports.fromCSV = csv => buildPayload(parseRows(csv), "fresh");
+
+module.exports.trackingUrl = DEFAULT_SHEET_URL;

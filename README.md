@@ -2,12 +2,15 @@
 
 Web oficial de SigmaBet.
 
-Apuestas de futbol con datos, analisis, stake recomendado y registro publico.
+Pronósticos de fútbol con análisis, estadísticas y registro público.
+
+La [guía del panel](docs/admin-acceso.md#apuestas-y-telegram-en-cloudflare) explica cómo publicar una ficha, preparar el mensaje de Telegram y abrir la demo local.
 
 ## Estructura publicada
 
 - `index.html`
 - `registro.html`
+- `apuesta/<referencia>/` (ficha individual)
 - `senal-sigma.html` (aviso de sección no disponible; sin oferta comercial)
 - `normas.html`
 - `juego-responsable.html`
@@ -32,17 +35,11 @@ La primera capa de inteligencia prepartido está preparada sin publicar partidos
 
 Para generar páginas reales, carga calendario confirmado en `data/prepartido/laliga.json` y ejecuta `node tools/build-prepartido.js`.
 
-## Registro y cache
+## Registro y caché
 
-El frontend consulta primero `/api/registro`. Ese endpoint:
+La portada y el historial consultan `/api/registro`. El servidor lee el CSV indicado por `SIGMABET_REGISTRY_CSV_URL`, valida las filas y calcula las métricas de las apuestas cerradas. Si falla la fuente, puede devolver la última respuesta válida que conserve en memoria. En ese caso la web indica que los datos están pendientes de actualización.
 
-- consulta la fuente CSV del registro;
-- valida las filas;
-- calcula las metricas principales;
-- guarda la ultima respuesta valida en cache de servidor/CDN;
-- devuelve la ultima version disponible si la fuente falla.
-
-La URL del CSV puede configurarse con `SIGMABET_REGISTRY_CSV_URL`. Si el hosting no ejecuta funciones serverless, el frontend conserva el CSV publico como respaldo.
+El Worker de Cloudflare añade la información de las fichas publicadas. Una copia estática de la web necesita el servicio del registro para cargar datos reales.
 
 ## Publicacion
 
@@ -69,3 +66,12 @@ Pendiente de verificación por el titular antes de dar por cerrada la revisión 
 ## Laboratorio estadístico /analisis
 
 Incluye motor original v0.1 y nueva v0.2 experimental, con dos temporadas, pesos configurables, convergencia y comparación temporal de 1X2/goles/ambos marcan. Véase [documentación de la versión experimental](docs/analisis-v02.md). Sigma sigue desactivado por falta de incertidumbre evaluada.
+
+## Migración a Cloudflare Workers
+
+El workflow de GitHub Actions despliega el Worker desde `codex/cloudflare-migration` con el secreto `CLOUDFLARE_API_TOKEN`. Para compilar localmente, ejecutar `node tools/build-netlify.mjs --cloudflare`. Netlify sigue usando su configuración anterior durante la transición.
+
+- En GitHub, registrar una OAuth App para la URL de prueba con callback `https://sigmabet.sigmabet-com.workers.dev/admin/auth/callback`. Guardar `GITHUB_CLIENT_ID` y `GITHUB_ADMIN_LOGIN` como variables del Worker y `GITHUB_CLIENT_SECRET` como secreto. El login permitido es el usuario individual que administra la web.
+- La portada del panel ofrece acceso con GitHub. Dentro, Decap conserva la colección original de documentación. GitHub solicita acceso de escritura a repositorios públicos al abrir Decap. Ese permiso solo es necesario para editar desde el CMS. La edición de prueba se dirige a la rama de migración.
+- Si Netlify usaba una URL de registro personalizada, trasladarla al binding `SIGMABET_REGISTRY_CSV_URL`. La fuente pública que venía integrada se usa por defecto.
+- Para pasar a producción, comprobar inicio y cierre de sesión, rechazo de cuentas ajenas y lectura y guardado editorial. Registrar el callback de producción para `https://sigmabet.es/admin/auth/callback`. Verificar los registros DNS de web y correo, asociar el dominio y conservar Netlify durante la transición.

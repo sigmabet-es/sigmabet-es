@@ -47,7 +47,7 @@
     const headers = records[index].map(normalize);
     const get = (row, ...names) => String(row[headers.findIndex(h => names.includes(h))] ?? '').trim();
     if (!headers.includes('resultado') || !headers.some(h => ['u / profit','u/profit','profit','unidades'].includes(h))) throw new Error('Faltan las columnas Resultado y/o U / Profit en el CSV.');
-    return records.slice(index + 1).map(row => ({fecha: get(row,'fecha'), partido: get(row,'partido','evento'), cuota: get(row,'cuota','odd'), cuotaNull: get(row,'cuota null'), resultadoSelecciones: get(row,'resultado selecciones','resultado seleccion','resultados selecciones','estado selecciones'), apuesta: get(row,'apuesta','pick'), resultado: get(row,'resultado'), profit: get(row,'u / profit','u/profit','profit','unidades'), stake: get(row,'stake')})).filter(row => row.apuesta && dateKey(row.fecha));
+    return records.slice(index + 1).map(row => ({fecha: get(row,'fecha'), partido: get(row,'partido','evento'), cuota: get(row,'cuota','odd'), cuotaNull: get(row,'cuota null'), resultadoSelecciones: get(row,'resultado selecciones','resultado seleccion','resultados selecciones','estado selecciones'), apuesta: get(row,'apuesta','pick'), resultado: get(row,'resultado'), profit: get(row,'u / profit','u/profit','profit','unidades'), acumulado: get(row,'acumulado','balance','balance acumulado'), stake: get(row,'stake')})).filter(row => row.apuesta && dateKey(row.fecha));
   };
   const uniqueRows = rows => {
     const seen = new Set();
@@ -59,8 +59,9 @@
   };
   const months = rows => [...new Set(rows.filter(row => row.apuesta && dateKey(row.fecha)).map(row => dateKey(row.fecha).slice(0,7)))].sort().reverse();
   const summarize = (rows, month) => {
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('Selecciona un mes válido.');
-    const selected = uniqueRows(rows).filter(row => row.apuesta && dateKey(row.fecha).slice(0,7) === month);
+    if (!/^\d{4}(-(0[1-9]|1[0-2]))?$/.test(month)) throw new Error('Selecciona un periodo válido.');
+    const all = uniqueRows(rows);
+    const selected = all.filter(row => row.apuesta && dateKey(row.fecha).startsWith(month + "-"));
     const settled = selected.filter(row => ['win','loss','void'].includes(status(row.resultado))).sort((a,b) => dateKey(a.fecha).localeCompare(dateKey(b.fecha)));
     const missing = settled.filter(row => number(row.profit) === null && status(row.resultado) !== 'void');
     const unknown = selected.filter(row => status(row.resultado) === 'unknown');
@@ -71,12 +72,28 @@
     if (invalidVoids.length) issues.push('Hay apuestas anuladas con una liquidación distinta de cero. Revisa la hoja.');
     let balance = 0;
     const points = [0, ...settled.map(row => {balance += number(row.profit) ?? 0; return balance;})];
+    // Mismo ajuste por redondeo que el registro público, solo en el histórico completo.
+    const last = number(settled.at(-1)?.acumulado);
+    if (selected.length === all.length && last !== null && Math.abs(last - balance) <= 0.010001) {
+      balance = last;
+      points[points.length - 1] = last;
+    }
     balance = Math.abs(balance) < .0000001 ? 0 : balance;
     const stakeComplete = settled.every(row => number(row.stake) !== null && number(row.stake) > 0);
     const stake = stakeComplete ? settled.reduce((sum,row) => sum + number(row.stake),0) : 0;
     const wins = settled.filter(row => status(row.resultado) === 'win').length;
     const losses = settled.filter(row => status(row.resultado) === 'loss').length;
-    return {month, balance, points, bets: settled, settled: settled.length, wins, losses, voids: settled.length - wins - losses, pending: selected.filter(row => status(row.resultado) === 'pending').length, yield: stake ? balance / stake * 100 : null, hitRate: settled.length ? wins / settled.length * 100 : null, stakeComplete, issues};
+    let monthlyBalances;
+    if (month.length === 4) {
+      monthlyBalances = Array(12).fill(null);
+      for (const row of settled) {
+        const index = Number(dateKey(row.fecha).slice(5,7)) - 1;
+        monthlyBalances[index] = (monthlyBalances[index] ?? 0) + (number(row.profit) ?? 0);
+      }
+      // El ajuste del acumulado anual no se atribuye a un mes concreto.
+      monthlyBalances = monthlyBalances.map(value => value !== null && Math.abs(value) < 1e-7 ? 0 : value);
+    }
+    return {month, monthlyBalances, balance, points, bets: settled, settled: settled.length, wins, losses, voids: settled.length - wins - losses, pending: selected.filter(row => status(row.resultado) === 'pending').length, yield: stake ? balance / stake * 100 : null, hitRate: wins + losses ? wins / (wins + losses) * 100 : null, stakeComplete, issues};
   };
   window.SigmaMonthlyData = {parseCsv, dateKey, months, summarize, status, number};
 })();

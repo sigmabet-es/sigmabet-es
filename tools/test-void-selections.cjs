@@ -11,11 +11,20 @@ for(const source of [main,api]){
  const oldCache={...row,cuota:'9,99',cuotaOriginal:'1,47',cuotaAjustada:true,cuotaNull:''};
  const reset=apply(oldCache);assert.equal(reset.cuota,'1,47');assert.equal(reset.cuotaAjustada,undefined);
 }
-for(const [name,end,normalize,text,parts] of [['selectionStatus','const sharePickText','normalize','displayText','pickParts'],['homeSelectionStatus','const dateInHomeRange','normalizeHome','textHome','homePickParts']]){
- const a=main.indexOf('  const '+name+' ='),b=main.indexOf('  '+end,a);const scope={};scope[normalize]=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();scope[text]=(v,f='')=>String(v||f).trim();scope[parts]=v=>String(v||'').split(/\s+\+\s+|\r?\n+/).map(s=>s.trim()).filter(Boolean);vm.createContext(scope);const statusParts=name==='selectionStatus'?'selectionParts':'homeSelectionParts';vm.runInContext(main.slice(a,b)+`;globalThis.status=${name};globalThis.parts=${statusParts};`,scope);
- assert.equal(scope.status('↩️'),'Anulada');assert.equal(scope.status('↩'),'Anulada');assert.equal(scope.status('Anulada'),'Anulada');assert.equal(scope.status('✅'),'Ganado');
- for(const statuses of ['✅ + ↩️','✅↩️','✅\n↩️']){const parts=scope.parts('Primera selección + Segunda selección',statuses);assert.equal(parts[0].status,'Ganado');assert.equal(parts[1].status,'Anulada');assert.equal(parts[1].text,'Segunda selección');}
- const inline=scope.parts('✅ Primera selección + ↩️ Segunda selección','');assert.equal(inline[1].text,'Segunda selección');assert.equal(inline[1].status,'Anulada');
-}
+// Portada, registro, ficha y Telegram usan ahora el mismo analizador.
+require('node:test')('Marcas de selección, con y sin separadores', async () => {
+  const {status, labels, selections} = await import('../assets/js/publication.mjs');
+  for (const badge of ['↩️','↩','Anulada']) assert.equal(labels[status(badge)], 'Anulada');
+  assert.equal(status('✅'), 'win');
+  for (const statuses of ['✅ + ↩️','✅↩️','✅\n↩️']) {
+    const parts = selections({apuesta:'Primera selección + Segunda selección', resultadoSelecciones:statuses});
+    assert.equal(parts[0].state,'win');
+    assert.equal(parts[1].state,'void');
+    assert.equal(parts[1].text,'Segunda selección');
+  }
+  const inline = selections({apuesta:'✅ Primera selección + ↩️ Segunda selección'});
+  assert.equal(inline[1].text,'Segunda selección');
+  assert.equal(inline[1].state,'void');
+});
 const markupScope={};vm.createContext(markupScope);const markupStart=main.indexOf('const adjustedOddMarkup =');const markupEnd=main.indexOf('\n\n',markupStart);vm.runInContext(main.slice(markupStart,markupEnd)+';globalThis.markup=adjustedOddMarkup;',markupScope);assert.match(markupScope.markup({cuotaOriginal:'1.47',cuota:'1.16',cuotaAjustada:true},String,String),/<del>1,47<\/del>.*→.*1,16/);
 console.log('Anulaciones: ↩️ reconocido, Cuota Null aplicada, Notas ignoradas y original conservada; sin cambiar beneficio ni estado global. Portada y registro consistentes.');

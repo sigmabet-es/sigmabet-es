@@ -1,11 +1,26 @@
 # Administración de SigmaBet
 
 - `/admin/`: portal de acceso con el logo oficial y herramientas internas.
-- `/admin/apuestas/`: previsualización y descarga de apuestas pendientes.
+- `/admin/apuestas/` genera la imagen y el mensaje de Telegram desde Tracking.
 - `/admin/analizador/`: analizador.
 - `/admin/redes/`: creador de publicaciones diarias para redes.
 - `/admin/prepartido.html`: panel prepartido anterior.
 - Las antiguas rutas `/privado/` redirigen a sus equivalentes en `/admin/`.
+
+## Apuestas y Telegram en Cloudflare
+
+1. Añade la apuesta al registro habitual. Puedes añadir una columna **ID publicación** y asignar una referencia única como `sb-2027-001`. Si la dejas vacía, el sistema obtiene la referencia de la fecha, el partido, las selecciones, la cuota original y el stake.
+2. Escribe el análisis en **Datos/Estadísticas** de Tracking. Si falta, la ficha mostrará los datos disponibles. La columna **Notas** queda fuera de la ficha.
+3. En **Admin → Apuestas y Telegram**, selecciona la apuesta. Usa **Actualizar hoja** si acabas de editar Tracking. La ficha se crea al consultar su enlace, sin otra publicación manual.
+4. Descarga el PNG y copia el mensaje como pie de foto en Telegram. El envío al canal es manual. El generador comprueba la ficha pública antes de ofrecer el enlace.
+
+Conserva el ID y los datos originales de la apuesta. Para liquidarla actualiza el resultado y las unidades en la hoja. Si se anula una selección, usa **Resultado selecciones** y **Cuota Null**. El enlace se conserva al ordenar las filas y al liquidar la apuesta. Los cambios de la hoja se reflejan al actualizarse el CSV público. Los textos antiguos guardados en Cloudflare solo completan campos vacíos.
+
+La creación manual sirve para descargar una imagen. Una importación CSV solo habilita el enlace cuando la apuesta coincide con la del registro público. En un entorno de prueba, el enlace apunta a ese mismo entorno.
+
+Cloudflare usa el objeto persistente `PUBLICATIONS` y la migración `publications-v1` definidos en `wrangler.toml`. Ahí se guardan las fichas y las versiones anteriores a cada corrección. La hoja sigue siendo la fuente del resultado y del balance.
+
+Para recorrer las pantallas con datos ficticios, ejecuta `node tools/build-netlify.mjs --cloudflare` y después `node tools/preview-publicaciones.mjs`. Abre `tmp/SigmaBet-demo.html` en el navegador. La demo tiene la publicación desactivada.
 
 ## Acceso en Netlify
 
